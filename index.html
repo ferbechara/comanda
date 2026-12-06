@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.14.1 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.15 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -1339,7 +1339,7 @@ function scoutUI(me){const sc=cos(me).OJE,P=scP(me),j=me.sj,r=me.sr;
   const sel=(k,o)=>'<select onchange="scSet(\''+k+_t('\',this.value)">')+o.map(([v,l])=>'<option value="'+v+'"'+(P[k]==v?' selected':'')+'>'+l+'</option>').join('')+'</select>',
         num=(k,a,b,st)=>'<input type="number" min="'+a+'" max="'+b+'" step="'+st+'" value="'+P[k]+'" onchange="scSet(\''+k+'\',this.value)" style="width:5.2em">';
   h+=win(_t('Parámetros de búsqueda'),'<div class="sc-form">'
-    +_t('<label>Dónde buscar')+sel('o',[['both',_t('Clubes y agentes libres')],['league',_t('Solo jugadores de clubes')],['free',_t('Solo agentes libres')]])+'</label>'
+    +_t('<label>Dónde buscar')+sel('o',[['both',_t('Clubes y agentes libres')],['league',_t('Solo jugadores de clubes')],['free',_t('Solo agentes libres')],['loan',_t('Solo cedibles (cesión)')]])+'</label>'
     +_t('<label>Posición')+sel('pos',[['ALL',_t('Todas')],['POR',_t('Arquero')],['DEF',_t('Defensor')],['MED',_t('Mediocampista')],['DEL',_t('Delantero')]])+'</label>'
     +_t('<label>País (liga del club o nacionalidad)')+sel('ct',[['ALL',_t('Cualquiera')]].concat(CTRY.map(c=>[c,_t(CNM[c])])))+'</label>'
     +_t('<label>Edad<span class="rng">')+num('amin',15,45,1)+_t(' a ','rango')+num('amax',15,45,1)+'</span></label>'
@@ -1352,7 +1352,7 @@ function scoutUI(me){const sc=cos(me).OJE,P=scP(me),j=me.sj,r=me.sr;
   h+=win(_t('Último informe')+(r?' · '+r.by+_t(' · jornada ')+r.w:''),r?'<p class="sm">'+scSum(r.P)+_t('</p><div class="sc"><table><tr><th>Pos</th><th>Jugador</th><th>Nac.</th><th>Edad</th><th>Nivel</th><th>Origen</th><th>Precio / oferta</th><th></th></tr>')
     +(ents.map(({e,k,p})=>{const lg=e.k=='L';return '<tr><td><span class="badge badge-'+p.p.toLowerCase()+'">'+PLB(p)+'</span></td><td><div class="player-cell">'+getAvatarSVG(p.n,p.p)+p.n+'</div></td><td>'+natB(p,me)+'</td><td>'+p.age+'</td><td><b>'+p.r+'</b></td>'
       +'<td>'+(lg?lk('L'+e.ci)+' <span class="sm">['+G.teams[e.ci].country+']</span>':_t('🆓 Agente libre'))+'</td>'
-      +'<td>'+(lg?'<select id="softype'+k+_t('" style="font-size:11px;padding:2px"><option value="buy">Compra</option><option value="loan">Cesión</option></select> <input id="sofr')+k+'" type="number" min="0.1" step="0.1" value="'+scEst(p).toFixed(1)+'" style="width:4.5em"> <button onclick="scOffer('+k+_t(')">Ofertar</button>')
+      +'<td>'+(lg?lnTag(e.ci,p)+'<select id="softype'+k+_t('" style="font-size:11px;padding:2px"><option value="buy">Compra</option><option value="loan">Cesión</option></select> <input id="sofr')+k+'" type="number" min="0.1" step="0.1" value="'+scEst(p).toFixed(1)+'" style="width:4.5em"> <button onclick="scOffer('+k+_t(')">Ofertar</button>')
         :'<s>'+f1(val(p))+'</s> <b style="color:var(--primary)">'+f1(mprice(p))+' M</b> <button onclick="scBuyF('+k+')" '+(cupoErr(G.me,p)?_t('disabled title="Cupo de extranjeros completo"'):'')+_t('>Fichar</button>'))+'</td>'
       +'<td><button onclick="scDrop('+k+')" title="Descartar">✖</button></td></tr>'}).join('')||_t('<tr><td colspan=8>Ningún jugador del informe sigue disponible.</td></tr>'))+'</table></div>'
     :_t('<p class="sm">Todavía no hay informes. Cuando tu ojeador termine una búsqueda, el resultado aparece acá.</p>'));
@@ -2008,13 +2008,14 @@ function aiTransfers(n){
         const candidates = H.sq.filter(p => !p.boughtThisSeason && !cupoErr(buyerIdx,p) && !G.offers.some(o => o.from == buyerIdx && o.n == p.n));
         if(candidates.length > 0) {
           const p = pick(candidates);
-          const isLoan = Math.random() < (prem ? 0.15 : 0.35);
+          const lc = lnCond(humanIdx, p, buyerIdx);   // v6.15: la condición según el rol del jugador en tu plantel
+          const isLoan = Math.random() < (prem ? 0.15 : 0.35) && (lc.k==='free'||lc.k==='fee') && lnCount(buyerIdx) < LN_MAX;
           if(isLoan) {
-            const fee = Math.round(vct(p) * 0.2 * 10) / 10;
+            const fee = lc.fee;
             if(B.bud >= fee) {
               G.oid = (G.oid || 0) + 1;
               G.offers.push({ id: G.oid, from: buyerIdx, to: humanIdx, n: p.n, price: fee, type: 'loan' });
-              notify(humanIdx, '📨 ' + B.n + ' ['+B.country+_t('] quiere la CESIÓN de ') + p.n + _t(' por ') + f1(fee) + ' M.');
+              notify(humanIdx, '📨 ' + B.n + ' ['+B.country+_t('] quiere la CESIÓN de ') + p.n + (fee>0 ? _t(' por ') + f1(fee) + ' M.' : _t(' sin cargo.')));
             }
           } else {
             const price = Math.round(vct(p) * (prem ? 1.3 + Math.random() * 0.2 : 1.1 + Math.random() * 0.2) * 10) / 10;
@@ -2034,7 +2035,7 @@ function offer(ci,pi,prOv,tyOv){
   const t=G.teams[ci],p=t.sq[pi],el=document.getElementById('ofr'+pi),typeEl=document.getElementById('ofrtype'+pi),price=prOv!=null?Math.round(prOv*10)/10:Math.round(parseFloat(el&&el.value)*10)/10,type=tyOv||(typeEl?typeEl.value:'buy'),key=G.me+'>'+ci,B=G.teams[G.me];
   const bad=m=>{G.msg=m;render()};
   if(!trOpen())return bad(trMsg());
-  if(!(price>0))return bad(_t('Poné un precio válido.'));
+  if(!(price>0)&&!(type==='loan'&&price===0))return bad(_t('Poné un precio válido.'));
   if(price>G.bud)return bad(_t('No te alcanza el presupuesto para esa oferta.'));
   if(B.sq.length>=MAXSQ)return bad(_t('Tu plantilla está llena (máx. ')+MAXSQ+').');
   if((G.bc[key]||0)>=2)return bad(_t('Ya realizaste 2 operaciones con este club esta temporada.'));
@@ -2046,7 +2047,7 @@ function offer(ci,pi,prOv,tyOv){
     if(G.rej.includes(rk))return bad(_t('Ya rechazaron tu oferta por ')+p.n+_t(': probá de nuevo la próxima jornada.'));
     const e=sellErr(t,p);if(e)return bad(e);
 
-    const minPrice = type === 'loan' ? vct(p) * 0.18 : vct(p) * 1.05;
+    const minPrice = type === 'loan' ? -1 : vct(p) * 1.05;   // v6.15: la condición de la cesión la pone lnCond
     if(price < minPrice * (1 + Math.random() * 0.2)){
       G.rej.push(rk);
       return bad(t.n+_t(' rechazó tu oferta de ')+(type==='loan'?_t('cesión'):'compra')+_t(' por ')+p.n+_t('. Esperaban más.'));
@@ -3450,7 +3451,7 @@ if(T=='fin'){
       
       h = headerImg + balMk + navSub + win(_t('Buscador de Clubes'),`${vcPicker(id)}`+mk4Info(id))
       +win(t.n+(t.c?' ('+t.c+')':t.country?' ['+t.country+']':''),`${_t("<p>Nivel ")}${ovr(t)} ${isL?' · '+_t(DN[t.div-1])+' ('+t.country+')':''}${_t("</p><div class=\"sc\"><table><tr><th>Pos</th><th>Jugador</th><th>Nac.</th><th>Edad</th><th>Nivel</th><th>Goles</th><th>Lesión</th><th>Contrato</th>")}${canBuy?_t('<th>Ofertar</th>'):''}</tr>`+ord(t.sq).map(p=>`<tr><td><span class="badge badge-${p.p.toLowerCase()}">${PLB(p)}</span></td><td><div class="player-cell">${getAvatarSVG(p.n, p.p)}${p.n}${p.originalOwner!==null&&p.originalOwner!==undefined?_t(' <span style="color:var(--accent-gold);font-size:10px;">[CEDIDO]</span>'):''}${canBuy?mk4St(p):''}</div></td><td>${natB(p,t)}</td><td>${p.age}</td><td><b>${p.r}</b></td><td>${isL?((G.sc[idx+'|'+p.n]||{g:0}).g):'-'}</td><td>${p.i>0?'🩹 '+p.i:''}</td><td>${isL?ctTxt(p)+mk4Ct(idx,p):'—'}</td>${canBuy?`<td>
-        <select id="ofrtype${t.sq.indexOf(p)}${_t("\" style=\"font-size:11px;padding:2px;\">\n          <option value=\"buy\">Compra</option>\n          <option value=\"loan\">Cesión</option>\n        </select>\n        <input id=\"ofr")}${t.sq.indexOf(p)}" type="number" min="0.1" step="0.1" value="${(Math.round((isL?vct(p):val(p))*1.1*10)/10).toFixed(1)}" style="width:4.5em"> 
+        ${lnTag(idx,p)}<select id="ofrtype${t.sq.indexOf(p)}${_t("\" style=\"font-size:11px;padding:2px;\">\n          <option value=\"buy\">Compra</option>\n          <option value=\"loan\">Cesión</option>\n        </select>\n        <input id=\"ofr")}${t.sq.indexOf(p)}" type="number" min="0.1" step="0.1" value="${(Math.round((isL?vct(p):val(p))*1.1*10)/10).toFixed(1)}" style="width:4.5em"> 
         <button onclick="offer(${idx},${t.sq.indexOf(p)})" ${p.boughtThisSeason?_t('disabled title="Bloqueado por transferencia reciente"'):''}${_t(">Ofertar</button>\n      </td>")}`:''}</tr>`).join('')+'</table></div>');
     }
   }
@@ -3469,7 +3470,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.14.1',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.15',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -5381,7 +5382,7 @@ let CFP=null;
   const t=G.teams[ci],p=t&&t.sq[pi];if(!p)return o.apply(this,arguments);
   const el=document.getElementById('ofr'+pi),te=document.getElementById('ofrtype'+pi);
   const price=prOv!=null?Math.round(prOv*10)/10:Math.round(parseFloat(el&&el.value)*10)/10,type=tyOv||(te?te.value:'buy');
-  if(!(price>0)||price>G.bud||!trOpen())return o.call(this,ci,pi,price,type);
+  if(!(price>0||(type==='loan'&&price===0))||price>G.bud||!trOpen())return o.call(this,ci,pi,price,type);
   CFP={ci,pi,price,type,n:p.n};cfShow(t,p,price,type)}})();
 function cfShow(t,p,price,type){let el=document.getElementById('cf-sheet');if(!el){el=document.createElement('div');el.id='cf-sheet';el.className='cm-sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.addEventListener('click',e=>{if(e.target===el)cfClose()});document.body.appendChild(el)}
   const left=Math.round((G.bud-price)*10)/10,loan=type==='loan',pct=Math.round(100*price/Math.max(.1,G.bud));
@@ -6572,6 +6573,83 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&
 addEventListener('pagehide',()=>{if(SV_D)svNow()});
 addEventListener('beforeunload',()=>{if(SV_D)svNow()});
 
+
+// ===== Cesiones (v6.15): condición según el rol del jugador, sueldo a cargo de quien recibe, tope de cedidos =====
+// Algunos jugadores sentían muy pesado pagar ~20-25% del valor por una cesión, además del sueldo (que ya pagaba el club que
+// recibe: la planilla suma a todo el plantel). Ahora el club de origen pone la condición según el rol del jugador en su plantel:
+//   titular → no lo cede · rotación → 10-15% del valor (la mitad en la segunda ventana) · suplente o joven de 21 o menos → gratis.
+// El jugador siempre acepta, salvo: uno de rotación de un club de Primera que pide ir a uno de Tercera (no baja dos divisiones),
+// o si el club que lo pide está muy por debajo de su nivel (regla de nivel, más abajo). A pedido de Fernando, el motivo NO se le
+// muestra al jugador humano («como un mago que explica el truco»): en los dos casos solo ve «No quiere ir cedido».
+// Máximo 4 cedidos por plantel. Vale igual cuando la computadora pide a jugadores de los managers.
+// El ojeador suma «Solo cedibles». Sofía avisa cuando una oferta que recibiste vence en esta jornada (se cierra el libro).
+const LN_MAX=4,LN_GAP_ROT=6,LN_GAP_FREE=10;
+// Regla de nivel (pedido de Fernando tras la simulación): el jugador no acepta ir cedido a un club cuyo nivel esté más de
+// 6 puntos por debajo del suyo si es de rotación, o más de 10 si es suplente o juvenil (21 o menos).
+let LN_OC={};const lnOv=ti=>{const t=G.teams[ti];if(!t)return 0;const k=ti+'|'+G.jn+'|'+t.sq.length+'|'+G.s;if(LN_OC[ti]&&LN_OC[ti].k===k)return LN_OC[ti].v;const v=ovr(t);LN_OC[ti]={k,v};return v};
+function lnHash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return ((h>>>0)%1000)/1000}
+function lnRole(t,p){const f=FORM[t.form]||[1,4,4,2],need=f[POS.indexOf(p.p)]||1,
+  line=t.sq.filter(x=>x.p===p.p).sort((a,b)=>b.r-a.r||(a.n<b.n?-1:1)),i=line.indexOf(p);
+  return i<0||i<need?'tit':i<need+Math.max(1,Math.ceil(need/2))?'rot':'sup'}
+const lnCount=ti=>{const t=G.teams[ti];return t?t.sq.filter(x=>x.originalOwner!=null&&x.originalOwner!==ti).length:0};
+const ln2nd=()=>{try{return G.w>=mk4H()}catch(e){return false}};
+function lnCond(ci,p,to){const t=G.teams[ci];if(!t||!p)return {k:'no'};
+  if(p.originalOwner!=null)return {k:'no',why:'ced'};
+  const r=lnRole(t,p);if(r==='tit')return {k:'no',why:'tit',r};
+  const D=G.teams[to];if(r==='rot'&&t.div==1&&D&&D.div==3)return {k:'down',r};
+  const free=r==='sup'||p.age<=21;
+  if(D&&p.r>lnOv(to)+(free?LN_GAP_FREE:LN_GAP_ROT))return {k:'lvl',r};
+  if(free)return {k:'free',fee:0,r};
+  let fee=vct(p)*(.10+.05*lnHash(p.n));if(ln2nd())fee/=2;
+  return {k:'fee',fee:Math.max(.1,Math.round(fee*10)/10),r}}
+// Sueldo que paga quien recibe hasta el final de la temporada (aprox.: jornadas de liga que faltan)
+const lnSal=p=>Math.max(.01,val(p)*.004)*(p.swm||1)*Math.max(1,((G.fx&&G.fx.length)||38)-(G.w||0));
+function lnTag(ci,p){try{if(G.pl.includes(ci))return '';const c=lnCond(ci,p,G.me);
+  const x=c.k==='free'?_t('Cesión gratis'):c.k==='fee'?cmF('Cesión: {m} M',{m:f1(c.fee)}):c.k==='down'||c.k==='lvl'?_t('No quiere ir cedido'):c.why==='ced'?_t('Ya está cedido'):_t('Titular: no lo cede');
+  return '<div class="ln-tag ln-'+c.k+'">🔄 '+x+'</div>'}catch(e){return ''}}
+const lnErr=(c,p)=>c.k==='down'||c.k==='lvl'?cmF('{n} no quiere ir cedido a tu club.',{n:p.n}):c.why==='ced'?cmF('{n} ya está cedido.',{n:p.n}):cmF('{n} es titular en su club: no lo ceden.',{n:p.n});
+// Ofertas de cesión del manager a clubes de la computadora: precio = la condición del club
+(()=>{const o=offer;offer=function(ci,pi,prOv,tyOv){try{const t=G.teams[ci],p=t&&t.sq[pi],te=document.getElementById('ofrtype'+pi),type=tyOv||(te?te.value:'buy');
+    if(type==='loan'&&lnCount(G.me)>=LN_MAX){G.msg=cmF('Ya tenés {k} jugadores cedidos en tu plantel (el máximo).',{k:LN_MAX});render();return}
+    if(p&&type==='loan'){
+      if(!G.pl.includes(ci)){const c=lnCond(ci,p,G.me);if(c.k!=='free'&&c.k!=='fee'){G.msg=lnErr(c,p);render();return}
+        return o.call(this,ci,pi,c.fee,'loan')}}}catch(e){}
+  return o.apply(this,arguments)}})();
+// Aceptar una cesión entre managers también respeta el tope
+(()=>{const o=respond;respond=function(id,acc){try{const x=(G.offers||[]).find(z=>z.id==id);
+    if(acc&&x&&x.type==='loan'&&lnCount(x.from)>=LN_MAX){G.msg=cmF('{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.',{c:G.teams[x.from].n,k:LN_MAX});render();return}}catch(e){}
+  return o.apply(this,arguments)}})();
+// Precio sugerido al elegir «Cesión»: la condición del club
+(()=>{const o=cfSug;cfSug=function(p,type){try{if(type==='loan'){const ci=G.teams.findIndex(t=>t.sq.includes(p));if(ci>=0&&!G.pl.includes(ci)){const c=lnCond(ci,p,G.me);if(c.k==='free'||c.k==='fee')return c.fee}}}catch(e){}return o.apply(this,arguments)}})();
+// Confirmación: «Gratis» y el sueldo que pagás
+(()=>{const o=cfShow;cfShow=function(t,p,price,type){const r=o.apply(this,arguments);try{if(type==='loan'){const bd=document.querySelector('#cf-sheet .cf-bd'),r1=bd&&bd.querySelector('.cf-row');
+    if(r1){if(!(price>0))r1.querySelector('b').textContent=_t('Gratis');
+      const d=document.createElement('div');d.className='cf-row';d.innerHTML='<span>'+_t('El sueldo lo pagás vos (hasta fin de temporada)')+'</span><b>≈ '+f1(lnSal(p))+' M</b>';r1.after(d)}}}catch(e){}return r}})();
+// Ojeador: «Solo cedibles»
+(()=>{const o=scoutFind;scoutFind=function(t,P,q){if(P.o!=='loan')return o.apply(this,arguments);const ti=G.teams.indexOf(t),n=scCount(q),A=[];
+  G.teams.forEach((x,ci)=>{if(ci==ti||isHum(ci)||G.pl.includes(ci)||(P.ct!='ALL'&&x.country!=P.ct))return;
+    x.sq.forEach(p=>{if(p.boughtThisSeason||p.originalOwner!=null)return;if(P.pos!='ALL'&&p.p!=P.pos)return;if(p.age<P.amin||p.age>P.amax||p.r<P.rmin||p.r>P.rmax)return;
+      const c=lnCond(ci,p,ti);if((c.k==='free'||c.k==='fee')&&c.fee<=P.pmax)A.push({k:'L',ci,n:p.n})})});
+  return shuf(A).slice(0,n).sort((a,b)=>scPl(b).r-scPl(a).r)}})();
+(()=>{const o=scSum;scSum=function(P){const s=o.apply(this,arguments);return P.o==='loan'?s.replace(_t('solo libres'),_t('solo cedibles')):s}})();
+// En un informe de «Solo cedibles», las filas vienen con «Cesión» elegida y su precio
+(()=>{const o=render;render=function(){const r=o.apply(this,arguments);try{if(T=='market'&&subTab=='scout'){const R=G.teams[G.me].sr;if(R&&R.P&&R.P.o==='loan')R.l.forEach((e,k)=>{const s=document.getElementById('softype'+k),i=document.getElementById('sofr'+k);if(!s||!i||s.dataset.ln)return;s.dataset.ln=1;s.value='loan';const p=scPl(e);if(p)i.value=cfSug(p,'loan').toFixed(1)})}}catch(e){}return r}})();
+// Aviso de Sofía: ofertas recibidas que vencen en esta jornada (se cierra el libro de pases)
+function lnExp(){try{if(!trOn()||!trOpen())return;const f=G.w+1;if(!TW.some(([a,b])=>f===b))return;
+  G.pl.forEach(ti=>{if(!isHum(ti))return;const L=(G.offers||[]).filter(o=>o.to==ti);if(!L.length)return;
+    const x=L.length===1?cmF('La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.',{c:estE(G.teams[L[0].from].n),n:estE(L[0].n)})
+      :cmF('Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.',{k:L.length});
+    mk4Msg(ti,'⏳ '+x)})}catch(e){}}
+(()=>{const o=finishRound;finishRound=function(){const j0=G&&G.jn;const r=o.apply(this,arguments);try{if(G&&G.me!=null&&!G.pre&&G.jn!==j0)lnExp()}catch(e){}return r}})();
+(()=>{const st=document.createElement('style');st.id='cesiones-615';st.textContent=`
+.ln-tag{font-size:11px;font-weight:700;margin-bottom:3px;white-space:nowrap}
+.ln-free{color:var(--success,#2e9d57)}.ln-fee{color:var(--accent-gold)}.ln-no,.ln-down,.ln-lvl{color:var(--fg-sub);font-weight:600}
+`;document.head.appendChild(st)})();
+
+Object.assign(I18N['en'],{"No quiere ir cedido": "Doesn't want to go on loan", "{n} no quiere ir cedido a tu club.": "{n} doesn't want to go on loan to your club.", "Cesión gratis": "Free loan", "Cesión: {m} M": "Loan: {m} M", "Ya está cedido": "Already on loan", "Titular: no lo cede": "Starter: not for loan", "{n} ya está cedido.": "{n} is already on loan.", "{n} es titular en su club: no lo ceden.": "{n} is a starter at his club: they won't loan him.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "You already have {k} loan players in your squad (the maximum).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "{c} already has {k} loan players (the maximum): it can't take another.", "El sueldo lo pagás vos (hasta fin de temporada)": "You pay his wages (until the end of the season)", "Solo cedibles (cesión)": "Loanable only", "solo cedibles": "loanable only", " sin cargo.": " at no fee.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "{c}'s offer for {n} expires if you don't answer it before playing this matchday: then the transfer window closes. You'll find it in Market, below the free agents.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "You have {k} offers for your players that expire if you don't answer them before playing this matchday: then the transfer window closes. You'll find them in Market, below the free agents."});
+Object.assign(I18N['pt-BR'],{"No quiere ir cedido": "Não quer ir emprestado", "{n} no quiere ir cedido a tu club.": "{n} não quer ir emprestado para o seu clube.", "Cesión gratis": "Empréstimo grátis", "Cesión: {m} M": "Empréstimo: {m} M", "Ya está cedido": "Já está emprestado", "Titular: no lo cede": "Titular: não empresta", "{n} ya está cedido.": "{n} já está emprestado.", "{n} es titular en su club: no lo ceden.": "{n} é titular no clube dele: não o emprestam.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "Você já tem {k} jogadores emprestados no elenco (o máximo).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "O {c} já tem {k} jogadores emprestados (o máximo): não pode receber outro.", "El sueldo lo pagás vos (hasta fin de temporada)": "O salário é por sua conta (até o fim da temporada)", "Solo cedibles (cesión)": "Só emprestáveis", "solo cedibles": "só emprestáveis", " sin cargo.": " sem custo.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "A oferta do {c} por {n} vence se você não responder antes de jogar esta rodada: depois fecha a janela de transferências. Ela está em Mercado, abaixo dos agentes livres.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "Você tem {k} ofertas pelos seus jogadores que vencem se não responder antes de jogar esta rodada: depois fecha a janela de transferências. Elas estão em Mercado, abaixo dos agentes livres."});
+Object.assign(I18N['es'],{"No quiere ir cedido": "No quiere ir cedido", "{n} no quiere ir cedido a tu club.": "{n} no quiere ir cedido a tu club.", "Cesión gratis": "Cesión gratis", "Cesión: {m} M": "Cesión: {m} M", "Ya está cedido": "Ya está cedido", "Titular: no lo cede": "Titular: no lo cede", "{n} ya está cedido.": "{n} ya está cedido.", "{n} es titular en su club: no lo ceden.": "{n} es titular en su club: no lo ceden.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "Ya tienes {k} jugadores cedidos en tu plantel (el máximo).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.", "El sueldo lo pagás vos (hasta fin de temporada)": "El sueldo lo pagas tú (hasta fin de temporada)", "Solo cedibles (cesión)": "Solo cedibles (cesión)", "solo cedibles": "solo cedibles", " sin cargo.": " sin cargo.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "La oferta de {c} por {n} vence si no la respondes antes de jugar esta jornada: después se cierra el libro de pases. La encuentras en Mercado, debajo de los agentes libres.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "Tienes {k} ofertas por tus jugadores que vencen si no las respondes antes de jugar esta jornada: después se cierra el libro de pases. Las encuentras en Mercado, debajo de los agentes libres."});
+Object.assign(I18N['es-ES'],{"No quiere ir cedido": "No quiere ir cedido", "{n} no quiere ir cedido a tu club.": "{n} no quiere ir cedido a tu club.", "Cesión gratis": "Cesión gratis", "Cesión: {m} M": "Cesión: {m} M", "Ya está cedido": "Ya está cedido", "Titular: no lo cede": "Titular: no lo cede", "{n} ya está cedido.": "{n} ya está cedido.", "{n} es titular en su club: no lo ceden.": "{n} es titular en su club: no lo ceden.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "Ya tienes {k} jugadores cedidos en tu plantilla (el máximo).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.", "El sueldo lo pagás vos (hasta fin de temporada)": "El sueldo lo pagas tú (hasta fin de temporada)", "Solo cedibles (cesión)": "Solo cedibles (cesión)", "solo cedibles": "solo cedibles", " sin cargo.": " sin cargo.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "La oferta de {c} por {n} vence si no la respondes antes de jugar esta jornada: después se cierra el mercado de fichajes. La encuentras en Mercado, debajo de los agentes libres.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "Tienes {k} ofertas por tus jugadores que vencen si no las respondes antes de jugar esta jornada: después se cierra el mercado de fichajes. Las encuentras en Mercado, debajo de los agentes libres."});
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
