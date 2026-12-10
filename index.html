@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.15 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.16.2 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -1224,7 +1224,8 @@ const FORM={'4-4-2':[1,4,4,2],'4-3-3':[1,4,3,3],'3-5-2':[1,3,5,2],'3-4-3':[1,3,4
 FORMX={'4-2-3-1':{md:2,mo:3},'4-1-3-2':{md:1,mo:3}},
 PLB=p=>_t(p.p=='MED'&&p.mt?(p.mt=='D'?'MCD':'MCO'):p.p),PLX=p=>p.slot?_t(p.slot=='MD'?'MCD':'MCO'):PLB(p),TAC=[_t('Equilibrado'),_t('Ofensivo'),_t('Defensivo')];
 const IB=[-2,0,3],FM=[.6,1,1.5],IM=[.8,1,1.3],ILN=[_t('Suave'),_t('Moderado'),_t('Intenso')];
-const MAXSQ=24,MINSQ=14,mprice=p=>Math.max(.2,Math.round(val(p)*(p.disc||1)*10)/10);
+const MAXSQ=24,MINSQ=14,sqN=t=>t.sq.filter(x=>!x.yu).length,   // v6.16: los juveniles convocados no cuentan entre los 24
+mprice=p=>Math.max(.2,Math.round(val(p)*(p.disc||1)*10)/10);
 const DN=[_t('Primera'),_t('Segunda'),_t('Tercera')],Z=3,CUPW=[8,16,24,28],CN=[_t('Octavos de final'),_t('Cuartos de final'),_t('Semifinales'),_t('Final')];
 
 // Equipos de ligas no simuladas para completar 16 en la Copa Internacional (los de Colombia ya no se usan: Colombia tiene liga propia)
@@ -1254,7 +1255,7 @@ const val=p=>Math.max(.3,Math.round(Math.pow(p.r-45,2)/4*(p.age<=21?1.4:p.age<=2
 const f1=n=>(Math.round(n*10)/10).toFixed(1);
 const f2=n=>(Math.round(n*100)/100).toFixed(2);
 // Economía: salarios (0,4% del valor por jornada), estadio (3 niveles) y sponsor (2 contratos)
-const sal=p=>Math.max(.01,val(p)*.004)*(p.swm||1),payroll=t=>t.sq.reduce((m,p)=>m+sal(p),0);
+const sal=p=>Math.max(.01,val(p)*.004)*(p.swm||1)*(p.yu?0:1),payroll=t=>t.sq.reduce((m,p)=>m+sal(p),0);
 const STA={1:{cost:0,m:1,n:_t('Básico')},2:{cost:4,m:1.3,n:_t('Moderno')},3:{cost:8,m:1.6,n:_t('Mundialista')}};
 const staL=t=>(t&&STA[t.est])?t.est:1;
 const SPN={seg:{n:_t('Seguro'),fix:.4,b1:0,b2:0},rie:{n:_t('Arriesgado'),fix:.2,b1:14,b2:9}};
@@ -1328,7 +1329,7 @@ function scOffer(k){const t=G.teams[G.me],r=t.sr,e=r&&r.l[k];if(!e||e.k!='L')ret
   const T=G.teams[e.ci],pi=T?T.sq.findIndex(x=>x.n==e.n):-1;if(pi<0){G.msg=_t('Ese jugador ya no está en el club.');render();return}
   const pe=document.getElementById('sofr'+k),te=document.getElementById('softype'+k);offer(e.ci,pi,parseFloat(pe&&pe.value),te?te.value:'buy')}
 function scBuyF(k){const t=G.teams[G.me],r=t.sr,e=r&&r.l[k];if(!e||e.k!='F')return;const p=e.p,c=mprice(p);
-  if(G.bud<c)G.msg=_t('No alcanza el presupuesto para ')+p.n+'.';else if(t.sq.length>=MAXSQ)G.msg=_t('La plantilla está llena (máx. ')+MAXSQ+').';
+  if(G.bud<c)G.msg=_t('No alcanza el presupuesto para ')+p.n+'.';else if(sqN(t)>=MAXSQ)G.msg=_t('La plantilla está llena (máx. ')+MAXSQ+').';
   else if(cupoErr(G.me,p))G.msg=cupoErr(G.me,p);
   else{G.bud=Math.round((G.bud-c)*10)/10;delete p.disc;p.boughtThisSeason=true;ctSign(p);t.sq.push(p);r.l.splice(k,1);G.msg=_t('Fichaste a ')+p.n+_t(' (informe del ojeador) por ')+f1(c)+' M.'}render()}
 function scSum(P){return (P.o=='both'?_t('clubes y libres'):P.o=='league'?_t('solo clubes'):_t('solo libres'))+' · '+(P.pos=='ALL'?_t('todas las posiciones'):P.pos)+' · '+(P.ct=='ALL'?_t('cualquier país'):_t(CNM[P.ct]))+_t(' · edad ')+P.amin+'-'+P.amax+_t(' · nivel ')+P.rmin+'-'+P.rmax+_t(' · hasta ')+f1(P.pmax)+' M'}
@@ -1959,18 +1960,18 @@ function ctEnd(reps){const pool=[],ai=[];
       t.sq.splice(t.sq.indexOf(p),1);if(t.lu)t.lu=t.lu.filter(x=>x!==p.n);p.xc=true;p.fa=true;p.disc=.35;p.boughtThisSeason=false;p.originalOwner=null;
       if(hum){pool.push(p);if(hk>=0)reps[hk].push('📄 '+p.n+' ('+p.p+', '+p.r+_t(') terminó su contrato y se fue libre.'))}else ai.push(p)})});
   // un manager nunca queda con menos de 14: sube juveniles de la cantera
-  G.pl.forEach((ci,k)=>{const t=G.teams[ci];if(!isHum(ci))return;while(t.sq.length<MINSQ){const p=POS.map(q=>[q,AIBASE[q]-t.sq.filter(x=>x.p==q).length]).sort((a,b)=>b[1]-a[1])[0][0],y=mkP(p,52,natOf(t),t.sq.concat(t.acad||[]));y.age=R(17,19);y.r=R(44,58);y.ct=3;t.sq.push(y);reps[k].push(_t('Para completar el plantel subió de la cantera ')+y.n+' ('+y.p+', '+y.r+').')}});
+  G.pl.forEach((ci,k)=>{const t=G.teams[ci];if(!isHum(ci))return;while(sqN(t)<MINSQ){const p=POS.map(q=>[q,AIBASE[q]-t.sq.filter(x=>x.p==q).length]).sort((a,b)=>b[1]-a[1])[0][0],y=mkP(p,52,natOf(t),t.sq.concat(t.acad||[]));y.age=R(17,19);y.r=R(44,58);y.ct=3;t.sq.push(y);reps[k].push(_t('Para completar el plantel subió de la cantera ')+y.n+' ('+y.p+', '+y.r+').')}});
   G.teams.forEach(t=>{t.mh=0;t.sq.forEach(p=>{p.mh=0})});
   return pool.concat(ai.sort((a,b)=>b.r-a.r).slice(0,30))}
 // ===== Sudamérica, semillero de Europa =====
 const vct=p=>val(p)*(p.ct==1?.75:p.ct==2?.9:1);
 const SAMC=t=>!!t&&CONT[t.country]=='SAM',EURC=t=>!!t&&CONT[t.country]=='EUR';
-function sellErr(S,p){if(S.sq.length<=MINSQ)return S.n+_t(' se quedaría con menos de ')+MINSQ+_t(' jugadores.');if(S.sq.filter(x=>x.p==p.p).length<=MIN[p.p])return S.n+_t(' se quedaría sin ')+p.p+_t(' suficientes.');return''}
+function sellErr(S,p){if(sqN(S)<=MINSQ)return S.n+_t(' se quedaría con menos de ')+MINSQ+_t(' jugadores.');if(S.sq.filter(x=>x.p==p.p).length<=MIN[p.p])return S.n+_t(' se quedaría sin ')+p.p+_t(' suficientes.');return''}
 function tfeed(t){G.tf=[t].concat(G.tf||[]).slice(0,12)}
 function aiEcon(){G.teams.forEach((t,i)=>{if(!isHum(i))t.bud=Math.round(((t.bud==null?R(12,35):t.bud)+(t.div==3?.15:t.div==2?.3:.6)*aiK())*10)/10});aiFill()}
 // Los clubes de la IA no bajan de AIMIN jugadores ni de 11 disponibles: si les falta gente, suben juveniles a la línea más corta.
 const AIMIN=16,AIBASE={POR:2,DEF:5,MED:5,DEL:4};
-function aiFill(){G.teams.forEach((t,i)=>{if(isHum(i)||!t.sq)return;const avl=()=>t.sq.filter(x=>!(x.i>0||x.s>0||x.cv>0)).length;while(t.sq.length<AIMIN||(avl()<11&&t.sq.length<MAXSQ)){
+function aiFill(){G.teams.forEach((t,i)=>{if(isHum(i)||!t.sq)return;const avl=()=>t.sq.filter(x=>!(x.i>0||x.s>0||x.cv>0)).length;while(t.sq.length<AIMIN||(avl()<11&&sqN(t)<MAXSQ)){
   const p=POS.map(q=>[q,AIBASE[q]-t.sq.filter(x=>x.p==q).length]).sort((a,b)=>b[1]-a[1])[0][0],lv=ovr(t);
   const fa=(G.mk||[]).filter(x=>x.xc&&x.p==p&&x.r>=lv-12&&x.r<=lv+4&&!cupoErr(i,x)&&mprice(x)<=(t.bud||0)).sort((a,b)=>b.r-a.r)[0];
   if(fa){G.mk.splice(G.mk.indexOf(fa),1);t.bud=Math.round(((t.bud||0)-mprice(fa))*10)/10;delete fa.disc;ctSign(fa);fa.boughtThisSeason=true;t.sq.push(fa);tfeed(t.n+' ['+t.country+_t('] fichó al agente libre ')+fa.n+' ('+_t(fa.p)+' '+fa.r+')');continue}
@@ -1981,7 +1982,7 @@ function aiTransfers(n){
   ai.forEach(i=>{if(G.teams[i].bud==null)G.teams[i].bud=R(12,35)});
   
   for(let k=0;k<n;k++){
-    const bi=pick(ai),B=G.teams[bi];if(B.sq.length>=MAXSQ)continue;let best=null;
+    const bi=pick(ai),B=G.teams[bi];if(sqN(B)>=MAXSQ)continue;let best=null;
     for(let j=0;j<24;j++){
       const sa=EURC(B)&&Math.random()<.35?ai.filter(i=>SAMC(G.teams[i])):null,si=sa&&sa.length?pick(sa):pick(ai);if(si==bi||(G.bc[bi+'>'+si]||0)>=2)continue;const S=G.teams[si],p=pick(S.sq);if(sellErr(S,p)||S.sq.length<=15)continue;
       if(p.boughtThisSeason) continue;
@@ -2004,8 +2005,8 @@ function aiTransfers(n){
       const prem = Hs && EURC(G.teams[buyerIdx]);
       const B = G.teams[buyerIdx];
       const H = G.teams[humanIdx];
-      if(B.sq.length < MAXSQ && H.sq.length > MINSQ) {
-        const candidates = H.sq.filter(p => !p.boughtThisSeason && !cupoErr(buyerIdx,p) && !G.offers.some(o => o.from == buyerIdx && o.n == p.n));
+      if(sqN(B) < MAXSQ && sqN(H) > MINSQ) {
+        const candidates = H.sq.filter(p => !p.yu && !p.boughtThisSeason && !cupoErr(buyerIdx,p) && !G.offers.some(o => o.from == buyerIdx && o.n == p.n));
         if(candidates.length > 0) {
           const p = pick(candidates);
           const lc = lnCond(humanIdx, p, buyerIdx);   // v6.15: la condición según el rol del jugador en tu plantel
@@ -2037,7 +2038,7 @@ function offer(ci,pi,prOv,tyOv){
   if(!trOpen())return bad(trMsg());
   if(!(price>0)&&!(type==='loan'&&price===0))return bad(_t('Poné un precio válido.'));
   if(price>G.bud)return bad(_t('No te alcanza el presupuesto para esa oferta.'));
-  if(B.sq.length>=MAXSQ)return bad(_t('Tu plantilla está llena (máx. ')+MAXSQ+').');
+  if(sqN(B)>=MAXSQ)return bad(_t('Tu plantilla está llena (máx. ')+MAXSQ+').');
   if((G.bc[key]||0)>=2)return bad(_t('Ya realizaste 2 operaciones con este club esta temporada.'));
   if(p.boughtThisSeason) return bad(_t('Este jugador fue transferido o cedido recientemente y no se puede mover de nuevo esta temporada.'));
   if(cupoErr(G.me,p))return bad(cupoErr(G.me,p));
@@ -2090,7 +2091,7 @@ function respond(id,acc){
   else if(p.boughtThisSeason)err=_t('Un jugador transferido/cedido esta temporada no puede volver a cambiar de club.');
   else if(S.sq.length<=14)err=_t('Te quedarías con menos de 14 jugadores.');
   else if(S.sq.filter(x=>x.p==p.p).length<=MIN[p.p])err=_t('Te quedarías sin ')+p.p+_t(' suficientes.');
-  else if(B.sq.length>=MAXSQ)err=_t('El club comprador tiene la plantilla llena.');
+  else if(sqN(B)>=MAXSQ)err=_t('El club comprador tiene la plantilla llena.');
   else if(cupoErr(o.from,p))err=_t('El club comprador no tiene cupo de extranjeros disponible (máx. ')+MAXFOR+').';
   else if(B.bud<o.price)err=_t('El comprador ya no tiene presupuesto.');
   else if((G.bc[o.from+'>'+o.to]||0)>=2)err=_t('El comprador ya realizó 2 operaciones con tu club esta temporada.');
@@ -2591,7 +2592,7 @@ G.msgs=G.pl.map(ci=>{G.me=ci;const m=out.find(x=>x[0]==ci||x[1]==ci),home=!!m&&m
 const Tm=G.teams[ci],ek_=ek(Tm),inc=m?Math.round(((home?1.5*STA[staL(Tm)].m:.5)+(gf>gc?1.5:gf==gc?.5:0))*kk(Tm))/10*ek_:0,sp=m?spInc(Tm)*ek_:0,cm=m?comInc(Tm,ci,home):{tv:0,va:0},pay=m?wages(Tm)*ek_:0,mr=m?shopTick(Tm,ci):{net:0,txt:''},cmK=(cm.tv=cm.tv*ek_,cm.va=cm.va*ek_),net=inc+sp+cm.tv+cm.va+mr.net-pay;LGc(Tm,cm);G.bud=Math.round((G.bud+net)*100)/100;const LG=Tm.led=Tm.led||{m:0,s:0,p:0,h:[]};LG.m+=inc;LG.s+=sp;LG.p+=pay;LG.t=(LG.t||0)+mr.net;LG.h=(LG.h||[]).concat(Math.round(net*100)/100).slice(-40);
 let msg=!m?_t('😴 Fecha libre: tu club no jugó (sin ingresos ni salarios esta fecha). ')+train():_t('Jornada: partido +')+f2(inc)+(sp?_t(' · sponsor +')+f2(sp):'')+(cm.tv?_t(' · TV +')+f2(cm.tv):'')+(cm.va?_t(' · vallas +')+f2(cm.va):'')+_t(' · salarios −')+f2(pay)+(mr.txt?' · '+mr.txt:'')+' = '+(net>=0?'+':'−')+f2(Math.abs(net))+' M. '+train();
 if(wn[ci]&&wn[ci].length)msg+=' 🩹 '+wn[ci].join('. ')+'.';
-if(G.w%semC(G.teams[ci]).every==0){const t=G.teams[ci];if(t.acad.length<semC(t).cap){const y=mkY(semL(t),t.country,t.sq.concat(t.acad));t.acad.push(y);msg+=_t(' Nuevo en el semillero: ')+y.n+' ('+y.age+_t(' años, ')+stars(y.pot)+').'}}
+if(G.w%semC(G.teams[ci]).every==0){const t=G.teams[ci];if(acN(t)<semC(t).cap){const y=mkY(semL(t),t.country,t.sq.concat(t.acad));t.acad.push(y);msg+=_t(' Nuevo en el semillero: ')+y.n+' ('+y.age+_t(' años, ')+stars(y.pot)+').'}}
 {const sj=scoutTick(Tm);if(sj)msg+=' '+sj}if(sol[ci])msg+=_t(' 🤲 Solidaridad de la Asociación: +')+f2(sol[ci])+' M.';if(nr)msg+=' '+(nr.per[ci]||nr.txt);if(nc)msg+=_t(' 🧑‍🏫 Hay nuevos entrenadores en el mercado.');return msg});
 presTick(nr,cr,ir,ncr,sr);
 if(G.w%3==0)mkMarket();
@@ -2687,7 +2688,7 @@ function newSeason(){const freed=[];const P3=[],odiv=G.teams.map(t=>t.div);
         // Sin cupo de extranjeros al regresar de la cesión: pasa a agentes libres
         p.disc=R(55,85)/100;p.boughtThisSeason=false;freed.push(p);
         if(hk0 >= 0) reps[hk0].push('🚫 ' + p.n + ' (' + p.nat + _t(') terminó su cesión pero no había cupo de extranjeros: quedó libre en el mercado.'));
-      } else if(ownerTeam && ownerTeam.sq.length < MAXSQ) {
+      } else if(ownerTeam && sqN(ownerTeam) < MAXSQ) {
         ownerTeam.sq.push(p);
         const hk = G.pl.indexOf(G.teams.indexOf(ownerTeam));
         if(hk >= 0) reps[hk].push(_t('🔄 Volvió de su cesión: ') + p.n + '.');
@@ -2697,11 +2698,13 @@ function newSeason(){const freed=[];const P3=[],odiv=G.teams.map(t=>t.div);
 
   G.teams.concat(G.foreign,G.foreignE||[]).forEach((t,i)=>{const out=[],hk=G.pl.indexOf(i);t.sq.forEach(p=>{let d=aging(p);if(SAMC(t)&&p.age<=24&&d>=0&&p.r<92){const x=Math.min(R(0,2),92-p.r);p.r+=x;d+=x}if(hk>=0&&Math.abs(d)>=3)reps[hk].push((d>0?_t('Subió '):_t('Bajó '))+p.n+' ('+p.age+_t(' años): ')+(d>0?'+':'')+d);if(p.age>=35&&Math.random()<(p.age-34)*.35)out.push(p)});
   out.forEach(p=>{t.sq.splice(t.sq.indexOf(p),1);const y=mkP(p.p,52,natOf(t),t.sq.concat(t.acad||[]));y.age=R(17,19);y.r=R(44,58);y.ct=4;t.sq.push(y);if(hk>=0)reps[hk].push(_t('Se retiró ')+p.n+' ('+p.age+_t('). Llegó de la cantera ')+y.n+' ('+y.age+_t(' años, nivel ')+y.r+').')})});
-  G.pl.forEach((ci,k)=>{const me=G.teams[ci];me.acad.forEach(y=>aging(y));const keep=[];
-  me.acad.forEach(y=>{if(y.age>=19){if(me.sq.length<MAXSQ){y.ct=4;me.sq.push(y);reps[k].push(_t('Subió al primer equipo (cumplió 19): ')+y.n+_t(' (nivel ')+y.r+', '+stars(y.pot)+').')}else reps[k].push(_t('Dejó el semillero por falta de lugar: ')+y.n+'.')}else keep.push(y)});me.acad=keep;
-  for(let j=0;j<2&&me.acad.length<semC(me).cap;j++){const y=mkY(semL(me),me.country,me.sq.concat(me.acad));me.acad.push(y);reps[k].push(_t('Nuevo en el semillero: ')+y.n+' ('+y.age+_t(' años, ')+stars(y.pot)+').')}});
-  
   const ctFree=ctEnd(reps);
+  // v6.16.2 (pedido de Fernando): primero vencen los contratos no renovados (y llegan los precontratos) y después
+  // suben los juveniles que cumplen 19: es algo del comienzo de la temporada nueva. Contrato de 3 temporadas, como antes
+  // (antes se le ponía 4 y ctEnd le restaba una).
+  G.pl.forEach((ci,k)=>{const me=G.teams[ci];me.acad.forEach(y=>aging(y));const keep=[];
+  me.acad.forEach(y=>{if(y.age>=19){if(sqN(me)<MAXSQ){y.ct=3;me.sq.push(y);reps[k].push(_t('Subió al primer equipo (cumplió 19): ')+y.n+_t(' (nivel ')+y.r+', '+stars(y.pot)+').')}else reps[k].push(_t('Dejó el semillero por falta de lugar: ')+y.n+'.')}else keep.push(y)});me.acad=keep;
+  for(let j=0;j<2&&acN(me)<semC(me).cap;j++){const y=mkY(semL(me),me.country,me.sq.concat(me.acad));me.acad.push(y);reps[k].push(_t('Nuevo en el semillero: ')+y.n+' ('+y.age+_t(' años, ')+stars(y.pot)+').')}});
   used=new Set(G.teams.flatMap(t=>t.sq.concat(t.acad||[]).map(p=>p.n)));
   G.s++;G.w=0;G.res=[];G.sc={};G.fx=mkFx();G.cup=mkCup();G.ecup=mkECup();G.nc=mkNC();G.sup={};mkIC();mkNat();G.jn=0;G.cal=mkCal();G.cj=[];G.cjt={};G.pq={};G.pb=1;G.mtv=1;
   Object.values(G.anf||{}).forEach(a=>{a.aid={};a.stad={};a.last={};a.fund=Math.min(40,r2(a.fund+6))});G.aidReq=[];
@@ -2807,7 +2810,7 @@ function buySem(lvl){const t=G.teams[G.me],c=SEM[lvl].cost,cur=semL(t);
   else{G.bud=Math.round((G.bud-c)*10)/10;t.sem=lvl;G.msg=_t('Ampliaste el Semillero al Nivel ')+lvl+_t(' por ')+f1(c)+_t(' M. Capacidad: ')+SEM[lvl].cap+_t(' juveniles.')}
   render()}
 
-function promote(i){const t=G.teams[G.me],y=t.acad[i];if(y.age<16)G.msg=y.n+_t(' todavía es muy chico (desde los 16).');else if(t.sq.length>=MAXSQ)G.msg=_t('La plantilla está llena (máx. ')+MAXSQ+').';else{y.ct=3;t.sq.push(y);t.acad.splice(i,1);G.msg=y.n+_t(' subió al primer equipo.')}render()}
+function promote(i){const t=G.teams[G.me],y=t.acad[i];if(y.age<16)G.msg=y.n+_t(' todavía es muy chico (desde los 16).');else if(sqN(t)>=MAXSQ)G.msg=_t('La plantilla está llena (máx. ')+MAXSQ+').';else{y.ct=3;t.sq.push(y);t.acad.splice(i,1);G.msg=y.n+_t(' subió al primer equipo.')}render()}
 function release(i){const t=G.teams[G.me];G.msg=_t('Liberaste a ')+t.acad[i].n+'.';t.acad.splice(i,1);render()}
 
 function pickSp(k){G.teams[G.me].sp=k;G.msg=_t('Firmaste el sponsor ')+SPN[k].n+_t(' para esta temporada.');render()}
@@ -2960,7 +2963,7 @@ function train(){
 }
 
 function buy(i){const p=G.mk[i],c=mprice(p),t=G.teams[G.me];
-if(G.bud<c)G.msg=_t('No alcanza el presupuesto para ')+p.n+'.';else if(t.sq.length>=MAXSQ)G.msg=_t('La plantilla está llena (máx. ')+MAXSQ+').';
+if(G.bud<c)G.msg=_t('No alcanza el presupuesto para ')+p.n+'.';else if(sqN(t)>=MAXSQ)G.msg=_t('La plantilla está llena (máx. ')+MAXSQ+').';
 else if(cupoErr(G.me,p))G.msg=cupoErr(G.me,p);
 else{G.bud=Math.round((G.bud-c)*10)/10;delete p.disc;p.boughtThisSeason=true;ctSign(p);t.sq.push(p);G.mk.splice(i,1);G.msg=_t('Fichaste a ')+p.n+_t(' por ')+f1(c)+' M.'}render()}
 
@@ -2972,7 +2975,7 @@ function sell(i){
   }
   const c=vct(p)*.8;
   if(!trOpen())G.msg=trMsg();
-  else if(t.sq.length<=14)G.msg=_t('Necesitás al menos 14 jugadores.');
+  else if(sqN(t)<=14)G.msg=_t('Necesitás al menos 14 jugadores.');
   else if(t.sq.filter(x=>x.p==p.p).length<=MIN[p.p])G.msg=_t('Te quedarías sin ')+p.p+_t(' suficientes.');
   else{G.bud=Math.round((G.bud+c)*10)/10;presFee(c/.8,t,t);t.sq.splice(i,1);G.msg=_t('Vendiste a ')+p.n+_t(' por ')+f1(c)+' M.'}render()
 }
@@ -3390,14 +3393,14 @@ if(T=='fin'){
 
     if(subTab=='sq'){
       const s=xi(me).map(x=>x.n);
-      h = headerImg + navSub + win(`${_t("Plantilla Principal (")}${me.sq.length}/${MAXSQ})`,'<p class="sm">'+cupoTxt(me)+(qMax(me)?_t(' (un extranjero cedido libera su cupo hasta volver; si al regresar no hay lugar, queda libre en el mercado).'):'')+'</p>'+_t('<div class="sc"><table><tr><th>Pos</th><th>Jugador</th><th>Nac.</th><th>Edad</th><th>Nivel</th><th>Estado</th><th>Contrato</th><th>Valor</th><th>Sueldo</th><th>Acción</th></tr>')+me.sq.map((p,i)=>[p,i]).sort((a,b)=>POS.indexOf(a[0].p)-POS.indexOf(b[0].p)||b[0].r-a[0].r).map(([p,i])=>`<tr><td><span class="badge badge-${p.p.toLowerCase()}">${PLB(p)}</span></td><td><div class="player-cell">${getAvatarSVG(p.n, p.p)}${p.n}${s.includes(p.n)?' ★':''}${p.originalOwner!==null&&p.originalOwner!==undefined?_t(' <span style="color:var(--accent-gold);font-size:10px;">[CEDIDO]</span>'):''}</div></td><td>${natB(p,me)}</td><td>${p.age}</td><td><b>${p.r}</b></td><td>${fs(p)}</td><td>${ctTxt(p)}</td><td>${f1(vct(p))} M</td><td>${f2(sal(p))}${_t("/jor.</td><td><button onclick=\"sell(")}${i})" ${p.boughtThisSeason?_t('disabled title="Transferido/Cedido esta temporada"'):''}${_t(">Vender</button></td></tr>")}`).join('')+'</table></div>')+ctUI();
+      h = headerImg + navSub + win(`${_t("Plantilla Principal (")}${sqN(me)}/${MAXSQ})`,'<p class="sm">'+cupoTxt(me)+(qMax(me)?_t(' (un extranjero cedido libera su cupo hasta volver; si al regresar no hay lugar, queda libre en el mercado).'):'')+'</p>'+_t('<div class="sc"><table><tr><th>Pos</th><th>Jugador</th><th>Nac.</th><th>Edad</th><th>Nivel</th><th>Estado</th><th>Contrato</th><th>Valor</th><th>Sueldo</th><th>Acción</th></tr>')+me.sq.map((p,i)=>[p,i]).sort((a,b)=>POS.indexOf(a[0].p)-POS.indexOf(b[0].p)||b[0].r-a[0].r).map(([p,i])=>`<tr><td><span class="badge badge-${p.p.toLowerCase()}">${PLB(p)}</span></td><td><div class="player-cell">${getAvatarSVG(p.n, p.p)}${p.n}${s.includes(p.n)?' ★':''}${p.originalOwner!==null&&p.originalOwner!==undefined?_t(' <span style="color:var(--accent-gold);font-size:10px;">[CEDIDO]</span>'):''}</div></td><td>${natB(p,me)}</td><td>${p.age}</td><td><b>${p.r}</b></td><td>${fs(p)}</td><td>${ctTxt(p)}</td><td>${f1(vct(p))} M</td><td>${f2(sal(p))}${_t("/jor.</td><td><button onclick=\"sell(")}${i})" ${p.boughtThisSeason?_t('disabled title="Transferido/Cedido esta temporada"'):''}${_t(">Vender</button></td></tr>")}`).join('')+'</table></div>')+ctUI();
     } else {
       const sl=semL(me),sc=SEM[sl];
       const lv=n=>{const c=SEM[n],own=sl==n,low=n<sl,lock=n==4&&sl<3,can=!own&&!low&&!lock;
         const st=own?_t('<b style="color:var(--success)">✔ Actual</b>'):low?_t('<span class="sm">Superado</span>'):lock?_t('<span class="sm">🔒 Requiere Nivel 3</span>'):`<button onclick="buySem(${n})" ${G.bud<c.cost?_t('disabled title="Presupuesto insuficiente"'):''}${_t(">Comprar</button>")}`;
         return `<tr${own?' style="background:var(--me-bg)"':''}${_t("><td><b>Nivel ")}${n}</b></td><td>${c.cost?'$'+f1(c.cost)+' M':_t('Gratis')}</td><td>${c.cap}</td><td>${c.ev?'+'+Math.round(c.ev*100)+'%':'—'}</td><td>${c.pot?'+'+Math.round(c.pot*100)+'%':'—'}${_t("</td><td>cada ")}${c.every}${_t(" fechas</td><td>")}${st}</td></tr>`};
       const upg=_t('<p class="sm">Nivel actual: <b>')+sl+_t('</b>. Podés comprar cualquier ampliación hasta el Nivel 3 sin tener la anterior; el Nivel 4 requiere haber adquirido el Nivel 3.</p><div class="sc"><table><tr><th>Nivel</th><th>Costo</th><th>Capacidad</th><th>Evolución</th><th>Potencial 4-5★</th><th>Nuevo juvenil</th><th></th></tr>')+[1,2,3,4].map(lv).join('')+'</table></div>';
-      h = headerImg + navSub + win(_t('Ampliación del Semillero 🏗️'),upg) + win(`${_t("Semillero (")}${me.acad.length}/${sc.cap})`,_t('<p class="sm">Jóvenes promesas en formación. Nuevo juvenil cada ')+sc.every+_t(' fechas.</p><p class="sm">')+(cos(me).JUV?_t('🧑‍🏫 Entrenador de juveniles: <b>')+cos(me).JUV.n+_t('</b> · Calidad <b>')+cos(me).JUV.q+'</b>':_t('<span style="color:var(--danger)">🧑‍🏫 Sin entrenador de juveniles: el Semillero no progresa.</span>'))+_t(' <button onclick="T=\'market\';subTab=\'coach\';render()">Mercado de Entrenadores</button></p><div class="sc"><table><tr><th>Pos</th><th>Jugador</th><th>Edad</th><th>Nivel</th><th>Potencial</th><th>Acción</th></tr>')+(me.acad.map((p,i)=>`<tr><td><span class="badge badge-${p.p.toLowerCase()}">${PLB(p)}</span></td><td><div class="player-cell">${getAvatarSVG(p.n, p.p)}${p.n}</div></td><td>${p.age}</td><td><b>${p.r}</b></td><td>${stars(p.pot)}</td><td><button ${p.age<16?'disabled':''} onclick="promote(${i}${_t(")\">Promover</button> <button onclick=\"release(")}${i}${_t(")\">Liberar</button></td></tr>")}`).join('')||_t('<tr><td colspan=6>Semillero vacío.</td></tr>'))+'</table></div>');
+      h = headerImg + navSub + win(_t('Ampliación del Semillero 🏗️'),upg) + win(`${_t("Semillero (")}${acN(me)}/${sc.cap})`,_t('<p class="sm">Jóvenes promesas en formación. Nuevo juvenil cada ')+sc.every+_t(' fechas.</p><p class="sm">')+(cos(me).JUV?_t('🧑‍🏫 Entrenador de juveniles: <b>')+cos(me).JUV.n+_t('</b> · Calidad <b>')+cos(me).JUV.q+'</b>':_t('<span style="color:var(--danger)">🧑‍🏫 Sin entrenador de juveniles: el Semillero no progresa.</span>'))+_t(' <button onclick="T=\'market\';subTab=\'coach\';render()">Mercado de Entrenadores</button></p><div class="sc"><table><tr><th>Pos</th><th>Jugador</th><th>Edad</th><th>Nivel</th><th>Potencial</th><th>Acción</th></tr>')+(me.acad.map((p,i)=>`<tr><td><span class="badge badge-${p.p.toLowerCase()}">${PLB(p)}</span></td><td><div class="player-cell">${getAvatarSVG(p.n, p.p)}${p.n}</div></td><td>${p.age}</td><td><b>${p.r}</b></td><td>${stars(p.pot)}</td><td><button ${p.age<16?'disabled':''} onclick="promote(${i}${_t(")\">Promover</button> <button onclick=\"release(")}${i}${_t(")\">Liberar</button></td></tr>")}`).join('')||_t('<tr><td colspan=6>Semillero vacío.</td></tr>'))+'</table></div>');
     }
   }
 
@@ -3470,7 +3473,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.15',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.16.2',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -5425,7 +5428,7 @@ function vtNeed(T,p){const n=T.sq.filter(x=>x.p==p.p),best=n.length?Math.max(...
 function vtErr(t,p){if(p.boughtThisSeason)return _t('Un jugador comprado o cedido esta temporada no se puede vender/ceder hasta la próxima.');if(!trOpen())return trMsg();
   if(t.sq.length<=14)return _t('Necesitás al menos 14 jugadores.');if(t.sq.filter(x=>x.p==p.p).length<=MIN[p.p])return _t('Te quedarías sin ')+p.p+_t(' suficientes.');return ''}
 function vtOffers(t,p){const k=G.s+':'+G.jn;if(!t.vso||t.vso.k!==k)t.vso={k,p:{}};if(t.vso.p[p.n])return t.vso.p[p.n];
-  const V=vct(p),me=G.me,ok=i=>{const T=G.teams[i];return i!==me&&!G.pl.includes(i)&&T&&T.sq&&T.sq.length<MAXSQ&&(T.bud||0)>=V*.85&&!cupoErr(i,p)};
+  const V=vct(p),me=G.me,ok=i=>{const T=G.teams[i];return i!==me&&!G.pl.includes(i)&&T&&T.sq&&sqN(T)<MAXSQ&&(T.bud||0)>=V*.85&&!cupoErr(i,p)};
   let C=G.teams.map((T,i)=>i).filter(ok).map(i=>({i,s:-Math.abs(vtAvg(G.teams[i])-(p.r-2))+Math.random()*5}));C.sort((a,b)=>b.s-a.s);
   const out=[],used=new Set();for(const c of C){const T=G.teams[c.i];if(out.length>=3)break;if(out.length<2&&used.has(T.country)&&C.length>6)continue;used.add(T.country);out.push(c.i)}
   return t.vso.p[p.n]=out.map(i=>({ci:i,of:Math.round(cmR(.62,.74)*100)/100,L:Math.round(cmR(.76,.85)*100)/100,dd:cmPick(VT_DD),need:vtNeed(G.teams[i],p),neg:null,gone:0,deal:0}))}
@@ -6520,7 +6523,7 @@ renew=function(n){const e=myCtP().find(x=>x.p.n===n);if(!e)return;const p=e.p;
       if(!isHum(ti)&&!pr.ai&&want(t,p)&&Math.random()<.12){delete p.pre;p.ct=1+ctNew(p);rp(pr.to,'❌ '+cmF('A último momento, {c} le mejoró el contrato a {n} y lo retuvo: el precontrato se cayó.',{c:t.n,n:p.n}));return}
       t.sq.splice(t.sq.indexOf(p),1);if(t.lu)t.lu=t.lu.filter(x=>x!==p.n);
       delete p.pre;delete p.ng;p.boughtThisSeason=false;p.originalOwner=null;delete p.xc;delete p.fa;delete p.disc;
-      if(D.sq.length<MAXSQ&&!cupoErr(pr.to,p)){p.ct=pr.y+1;p.swm=pr.swm;D.sq.push(p);
+      if(sqN(D)<MAXSQ&&!cupoErr(pr.to,p)){p.ct=pr.y+1;p.swm=pr.swm;D.sq.push(p);
         rp(pr.to,'✍️ '+cmF('Llegó libre {n} ({p}, {r}), por el precontrato que firmaste.',{n:p.n,p:_t(p.p),r:p.r}));
         rp(ti,'📄 '+cmF('{n} se fue libre a {c}: tenía un precontrato firmado.',{n:p.n,c:D.n}));
         try{if(vAct(pr.to))vMo(p,1,_t('Llegó porque quiso (precontrato)'))}catch(e){}
@@ -6534,7 +6537,7 @@ renew=function(n){const e=myCtP().find(x=>x.p.n===n);if(!e)return;const p=e.p;
 function mk4AiPre(){const L=(G.fx||[]).length;if(!L||G.w<L-MK4_AIL||G.w>=L)return;
   G.pl.forEach(ti=>{if(!isHum(ti))return;const t=G.teams[ti];if(!t.aip||t.aip.s!==G.s)t.aip={s:G.s,n:0};const c=t.aip;if(c.n>=2)return;const ov=ovr(t);
     t.sq.forEach(p=>{if(c.n>=2||p.ct!==1||p.pre||p.originalOwner!=null||p.r<ov-2||Math.random()>=.05||rnScore(p,t,2)>=.55)return;
-      const C=G.teams.map((T,i)=>i).filter(i=>!isHum(i)&&!G.pl.includes(i)&&G.teams[i].sq&&G.teams[i].sq.length<MAXSQ&&Math.abs(ovr(G.teams[i])-p.r)<=6&&!cupoErr(i,p));if(!C.length)return;
+      const C=G.teams.map((T,i)=>i).filter(i=>!isHum(i)&&!G.pl.includes(i)&&G.teams[i].sq&&sqN(G.teams[i])<MAXSQ&&Math.abs(ovr(G.teams[i])-p.r)<=6&&!cupoErr(i,p));if(!C.length)return;
       const same=C.filter(i=>G.teams[i].country===t.country),ci=cmPick(same.length&&Math.random()<.6?same:C),T=G.teams[ci];
       p.pre={to:ci,y:ctNew(p),swm:1,s:G.s,ai:1};c.n++;
       mk4Msg(ti,'⚠️ '+cmF('{n} firmó un precontrato con {c}: a fin de temporada se va libre. Si lo renovás antes (Plantel › Renovaciones), el precontrato se cae, pero ahora va a pedir más.',{n:estE(p.n),c:estE(T.n)}));
@@ -6650,6 +6653,113 @@ Object.assign(I18N['en'],{"No quiere ir cedido": "Doesn't want to go on loan", "
 Object.assign(I18N['pt-BR'],{"No quiere ir cedido": "Não quer ir emprestado", "{n} no quiere ir cedido a tu club.": "{n} não quer ir emprestado para o seu clube.", "Cesión gratis": "Empréstimo grátis", "Cesión: {m} M": "Empréstimo: {m} M", "Ya está cedido": "Já está emprestado", "Titular: no lo cede": "Titular: não empresta", "{n} ya está cedido.": "{n} já está emprestado.", "{n} es titular en su club: no lo ceden.": "{n} é titular no clube dele: não o emprestam.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "Você já tem {k} jogadores emprestados no elenco (o máximo).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "O {c} já tem {k} jogadores emprestados (o máximo): não pode receber outro.", "El sueldo lo pagás vos (hasta fin de temporada)": "O salário é por sua conta (até o fim da temporada)", "Solo cedibles (cesión)": "Só emprestáveis", "solo cedibles": "só emprestáveis", " sin cargo.": " sem custo.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "A oferta do {c} por {n} vence se você não responder antes de jogar esta rodada: depois fecha a janela de transferências. Ela está em Mercado, abaixo dos agentes livres.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "Você tem {k} ofertas pelos seus jogadores que vencem se não responder antes de jogar esta rodada: depois fecha a janela de transferências. Elas estão em Mercado, abaixo dos agentes livres."});
 Object.assign(I18N['es'],{"No quiere ir cedido": "No quiere ir cedido", "{n} no quiere ir cedido a tu club.": "{n} no quiere ir cedido a tu club.", "Cesión gratis": "Cesión gratis", "Cesión: {m} M": "Cesión: {m} M", "Ya está cedido": "Ya está cedido", "Titular: no lo cede": "Titular: no lo cede", "{n} ya está cedido.": "{n} ya está cedido.", "{n} es titular en su club: no lo ceden.": "{n} es titular en su club: no lo ceden.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "Ya tienes {k} jugadores cedidos en tu plantel (el máximo).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.", "El sueldo lo pagás vos (hasta fin de temporada)": "El sueldo lo pagas tú (hasta fin de temporada)", "Solo cedibles (cesión)": "Solo cedibles (cesión)", "solo cedibles": "solo cedibles", " sin cargo.": " sin cargo.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "La oferta de {c} por {n} vence si no la respondes antes de jugar esta jornada: después se cierra el libro de pases. La encuentras en Mercado, debajo de los agentes libres.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "Tienes {k} ofertas por tus jugadores que vencen si no las respondes antes de jugar esta jornada: después se cierra el libro de pases. Las encuentras en Mercado, debajo de los agentes libres."});
 Object.assign(I18N['es-ES'],{"No quiere ir cedido": "No quiere ir cedido", "{n} no quiere ir cedido a tu club.": "{n} no quiere ir cedido a tu club.", "Cesión gratis": "Cesión gratis", "Cesión: {m} M": "Cesión: {m} M", "Ya está cedido": "Ya está cedido", "Titular: no lo cede": "Titular: no lo cede", "{n} ya está cedido.": "{n} ya está cedido.", "{n} es titular en su club: no lo ceden.": "{n} es titular en su club: no lo ceden.", "Ya tenés {k} jugadores cedidos en tu plantel (el máximo).": "Ya tienes {k} jugadores cedidos en tu plantilla (el máximo).", "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.": "{c} ya tiene {k} jugadores cedidos (el máximo): no puede recibir otro.", "El sueldo lo pagás vos (hasta fin de temporada)": "El sueldo lo pagas tú (hasta fin de temporada)", "Solo cedibles (cesión)": "Solo cedibles (cesión)", "solo cedibles": "solo cedibles", " sin cargo.": " sin cargo.", "La oferta de {c} por {n} vence si no la respondés antes de jugar esta jornada: después se cierra el libro de pases. La encontrás en Mercado, debajo de los agentes libres.": "La oferta de {c} por {n} vence si no la respondes antes de jugar esta jornada: después se cierra el mercado de fichajes. La encuentras en Mercado, debajo de los agentes libres.", "Tenés {k} ofertas por tus jugadores que vencen si no las respondés antes de jugar esta jornada: después se cierra el libro de pases. Las encontrás en Mercado, debajo de los agentes libres.": "Tienes {k} ofertas por tus jugadores que vencen si no las respondes antes de jugar esta jornada: después se cierra el mercado de fichajes. Las encuentras en Mercado, debajo de los agentes libres."});
+
+// ===== Juveniles convocados (v6.16): subir del Semillero al primer equipo y volver a bajar =====
+// Pedido de Fernando, como primer paso hacia el modo Coordinador de Inferiores:
+// · «Convocar» (desde los 16): el juvenil pasa al primer equipo sin contrato profesional ni sueldo. No ocupa uno de los 24
+//   lugares (no es profesional), con un máximo de 3 convocados a la vez, y su lugar en el Semillero queda reservado.
+// · Sin plazos: el manager lo baja cuando quiere («Bajar al Semillero»), siempre antes de los 19 y dentro de la misma temporada.
+//   Al terminar la temporada, los convocados vuelven solos al Semillero (y a los 19 suben como siempre).
+// · «Promover» sigue igual (contrato profesional). Un canterano promovido esta temporada también puede volver a bajar.
+// · Desarrollo: si juega, crece más rápido que en el Semillero (1,6 veces, según los minutos); si queda afuera, no crece
+//   esa jornada. Lo que se acelera es la velocidad: el potencial no cambia y nunca lo supera.
+// · Datos en el jugador: p.yu = {s, j, pj, r0} mientras está convocado; p.can = canterano; p.yp = temporada en que lo promovieron.
+//   El Coordinador va a ver lo mismo desde el otro lado.
+const YU_MAX=3,YU_X=1.6;
+// Chance por jornada de subir un punto jugando el partido completo: 1,6 veces la del Semillero con el entrenador de juveniles
+// (o con uno de calidad 50 si el tuyo es peor o no tenés: jugar enseña aunque no haya entrenador). Se escala por los minutos.
+function yuCh(t,p){const c=cos(t).JUV,q=Math.max(50,c?c.q:0),gap=(p.pot||0)-p.r;if(gap<=0)return 0;
+  return Math.min(.85,(q-25)/100*.5*YU_X*(1+semC(t).ev)*Math.min(1,gap/8)*(SAMC(t)?1.2:1))}
+const yuL=t=>t&&t.sq?t.sq.filter(x=>x.yu):[];
+function acN(t){return (t.acad||[]).length+yuL(t).length}
+const yuOk=()=>!G.live&&G.me!=null&&G.teams[G.me];
+function yuMsg(x){G.msg=x;render()}
+function yuUp(i){if(!yuOk())return;const t=G.teams[G.me],y=t.acad[i];if(!y)return;
+  if(y.age<16)return yuMsg(y.n+_t(' todavía es muy chico (desde los 16).'));
+  if(yuL(t).length>=YU_MAX)return yuMsg(cmF('Ya tenés {k} juveniles convocados (el máximo). Bajá a alguno al Semillero para convocar a otro.',{k:YU_MAX}));
+  t.acad.splice(i,1);y.yu={s:G.s,j:G.jn,pj:0,r0:y.r};y.can=1;delete y.ct;t.sq.push(y);
+  if(!y.yc){y.yc=1;try{if(vAct(G.me))vMo(y,1,_t('Lo convocaron al primer equipo'))}catch(e){}}
+  try{stEv('juvenil','convoca')}catch(e){}
+  yuMsg('🎓 '+cmF('{n} fue convocado al primer equipo. Podés bajarlo al Semillero cuando quieras.',{n:y.n}))}
+function yuCanDown(t,p){return !!p&&p.can&&p.age<19&&(p.yu||p.yp===G.s)&&(p.yu||acN(t)<semC(t).cap)}
+function yuDown(n){if(!yuOk())return;const t=G.teams[G.me],p=t.sq.find(x=>x.n===n);if(!p)return;
+  if(!yuCanDown(t,p)){if(p&&!p.yu&&acN(t)>=semC(t).cap)return yuMsg(_t('El Semillero está completo: no hay lugar para que vuelva.'));return}
+  t.sq.splice(t.sq.indexOf(p),1);if(t.lu)t.lu=t.lu.filter(x=>x!==p.n);
+  const pj=p.yu?p.yu.pj:0,d=p.yu?p.r-p.yu.r0:0;delete p.yu;delete p.yp;delete p.ct;delete p.swm;t.acad.push(p);
+  try{stEv('juvenil','baja')}catch(e){}
+  try{fzClose()}catch(e){}
+  yuMsg('🎓 '+cmF('{n} volvió al Semillero para seguir formándose.',{n:p.n})+(pj?' '+cmF('Jugó {k} partidos arriba y subió {d} puntos.',{k:pj,d:d}):''))}
+function yuPro(n){if(!yuOk())return;const t=G.teams[G.me],p=t.sq.find(x=>x.n===n&&x.yu);if(!p)return;
+  if(sqN(t)>=MAXSQ)return yuMsg(_t('La plantilla está llena (máx. ')+MAXSQ+').');
+  delete p.yu;p.ct=3;p.yp=G.s;try{fzClose()}catch(e){}yuMsg(p.n+_t(' subió al primer equipo.'))}
+// «Promover» desde el Semillero marca al canterano (para poder bajarlo en la misma temporada)
+(()=>{const o=promote;promote=function(i){const t=G.teams[G.me],y=t&&t.acad[i];const r=o.apply(this,arguments);try{if(y&&t.sq.includes(y)){y.can=1;y.yp=G.s}}catch(e){}return r}})();
+// No se venden ni se transfieren
+(()=>{const o=sell;sell=function(i){const p=G.teams[G.me].sq[i];if(p&&p.yu)return yuMsg(cmF('{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.',{n:p.n}));return o.apply(this,arguments)}})();
+(()=>{const o=offer;offer=function(ci,pi){const t=G.teams[ci],p=t&&t.sq[pi];if(p&&p.yu)return yuMsg(cmF('{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.',{n:p.n}));return o.apply(this,arguments)}})();
+// Desarrollo en el primer equipo: según los minutos de la jornada
+(()=>{const o=finishRound;finishRound=function(){const snap=[];try{G.pl.forEach(ti=>{const t=G.teams[ti];if(t)yuL(t).forEach(p=>snap.push([t,p,p.mh||0]))})}catch(e){}
+  const j0=G&&G.jn;const r=o.apply(this,arguments);
+  try{if(G.jn!==j0)snap.forEach(([t,p,m0])=>{const d=(p.mh||0)-m0;if(d<=0||!p.yu)return;p.yu.pj++;const gap=(p.pot||0)-p.r;
+    if(gap>0&&Math.random()<yuCh(t,p)*Math.min(1,d/2))p.r++})}catch(e){}
+  return r}})();
+// Fin de temporada: los convocados vuelven al Semillero antes de cumplir años (a los 19 suben como siempre)
+(()=>{const o=newSeason;newSeason=function(){try{G.pl.forEach(ti=>{const t=G.teams[ti];if(!t||!t.acad)return;yuL(t).forEach(p=>{t.sq.splice(t.sq.indexOf(p),1);if(t.lu)t.lu=t.lu.filter(x=>x!==p.n);
+    (p.yh=p.yh||[]).push({s:p.yu.s,pj:p.yu.pj,d:p.r-p.yu.r0});delete p.yu;delete p.ct;t.acad.push(p)})})}catch(e){}
+  return o.apply(this,arguments)}})();
+// Pantallas: botón «Convocar» en el Semillero, lista de convocados, marca 🎓 en el plantel y sección en la ficha
+function yuList(t){const L=t.sq.filter(p=>p.can&&(p.yu||(p.yp===G.s&&p.age<19)));
+  let h='<div class="yu-box"><h4>🎓 '+cmF('Juveniles en el primer equipo ({k}/{m} convocados)',{k:yuL(t).length,m:YU_MAX})+'</h4><p class="sm">'+_t('Los convocados no ocupan lugar entre los 24 profesionales ni cobran sueldo, y conservan su lugar en el Semillero. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos al Semillero.')+'</p>';
+  if(!L.length)return h+'<p class="m">'+_t('Ningún juvenil en el primer equipo.')+'</p></div>';
+  h+='<div class="sc"><table><tr><th>'+_t('Pos')+'</th><th>'+_t('Jugador')+'</th><th>'+_t('Edad')+'</th><th>'+_t('Nivel')+'</th><th>'+_t('Partidos')+'</th><th>'+_t('Potencial')+'</th></tr>';
+  L.forEach(p=>{const k=JSON.stringify(p.n).replace(/"/g,'&quot;');
+    h+='<tr><td><span class="badge badge-'+p.p.toLowerCase()+'">'+PLB(p)+'</span></td><td><div class="player-cell yu-pc">'+getAvatarSVG(p.n,p.p)+estE(p.n)+'</div><span class="sm">'+(p.yu?_t('Convocado'):_t('Promovido esta temporada'))+'</span>'
+      +'<div class="yu-row"><button onclick="yuDown('+k+')"'+(yuCanDown(t,p)?'':' disabled')+'>⬇️ '+_t('Bajar al Semillero')+'</button>'+(p.yu?'<button onclick="yuPro('+k+')">'+_t('Promover')+'</button>':'')+'</div></td>'
+      +'<td>'+p.age+'</td><td><b>'+p.r+'</b>'+(p.yu&&p.r>p.yu.r0?' <span class="sm yu-up">+'+(p.r-p.yu.r0)+'</span>':'')+'</td><td>'+(p.yu?p.yu.pj:'—')+'</td><td>'+stars(p.pot)+'</td></tr>'});
+  return h+'</table></div></div>'}
+(()=>{const o=render;render=function(){const r=o.apply(this,arguments);try{if(G&&G.me!=null&&G.teams[G.me]&&!ANF){const t=G.teams[G.me];
+    const pb=[...document.querySelectorAll('button[onclick^="promote("]')];
+    if(pb.length||document.querySelector('.yu-anchor')){pb.forEach(b=>{const i=+(b.getAttribute('onclick').match(/promote\((\d+)/)||[])[1];const y=t.acad[i];if(!y||b.previousElementSibling&&b.previousElementSibling.classList.contains('yu-cv'))return;
+        const c=document.createElement('button');c.className='yu-cv';c.textContent='🎓 '+_t('Convocar');c.disabled=y.age<16||yuL(t).length>=YU_MAX;c.setAttribute('onclick','yuUp('+i+')');b.before(c);b.before(document.createTextNode(' '))});
+      const sc=pb.length?pb[0].closest('.sc'):null;if(sc&&!document.querySelector('.yu-box'))sc.insertAdjacentHTML('afterend',yuList(t))}
+    else{const w=[...document.querySelectorAll('.win .tb span')].find(e=>e.textContent.indexOf(_t('Semillero ('))===0);if(w&&!document.querySelector('.yu-box')){const bd=w.closest('.win').querySelector('.bd');if(bd)bd.insertAdjacentHTML('beforeend',yuList(t))}}
+    const Y=yuL(t);if(Y.length)document.querySelectorAll('.player-cell:not(.yu-pc)').forEach(c=>{const tx=c.textContent.trim();const p=Y.find(x=>tx===x.n||tx.startsWith(x.n+' ')||tx.endsWith(x.n));if(p&&!c.querySelector('.yu-b'))c.insertAdjacentHTML('beforeend',' <span class="yu-b" title="'+_t('Juvenil convocado del Semillero')+'">🎓</span>')})}}catch(e){}return r}})();
+(()=>{const o=fzOpen;fzOpen=function(n){const r=o.apply(this,arguments);try{const t=G.teams[G.me],p=t&&t.sq.find(x=>x.n===n);const box=document.querySelector('#fz-sheet .fz-box');
+    if(p&&box&&p.can&&(p.yu||(p.yp===G.s&&p.age<19))){const k=JSON.stringify(p.n).replace(/"/g,'&quot;');
+      box.insertAdjacentHTML('beforeend','<div class="yu-fz">🎓 '+(p.yu?cmF('Juvenil convocado del Semillero: jugó {k} partidos en el primer equipo y subió {d} puntos.',{k:p.yu.pj,d:p.r-p.yu.r0}):_t('Canterano promovido esta temporada: todavía puede volver al Semillero.'))
+        +'<div class="yu-row"><button onclick="yuDown('+k+')"'+(yuCanDown(t,p)?'':' disabled')+'>⬇️ '+_t('Bajar al Semillero')+'</button>'+(p.yu?'<button onclick="yuPro('+k+')">'+_t('Promover')+'</button>':'')+'</div></div>')}}catch(e){}return r}})();
+(()=>{const st=document.createElement('style');st.id='juveniles-616';st.textContent=`
+.yu-box{margin-top:12px;padding-top:8px;border-top:1px solid var(--line,rgba(127,140,155,.3))}.yu-box h4{margin:0 0 4px;font-size:14px}
+.yu-cv{font-size:12px}.yu-up{color:var(--success,#2e9d57);font-weight:700}.yu-b{font-size:12px}
+.yu-fz{margin-top:10px;padding:10px;border-radius:10px;background:rgba(127,140,155,.14);font-size:13px}.yu-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.yu-row button{min-height:40px}
+`;document.head.appendChild(st)})();
+
+// ===== Aviso de los 19 años (v6.16.1) =====
+// A fin de temporada, los juveniles que cumplen 19 suben solos al primer equipo si hay lugar entre los 24 profesionales; si no,
+// se van del club (regla de siempre). Con las convocatorias es más fácil que se vaya alguien que el manager venía siguiendo,
+// así que Sofía avisa a tiempo: al abrirse el último libro de pases de la temporada y en su última jornada (sin libro de pases,
+// 5 jornadas antes del final de la liga). Avisa solo si no hay lugar para todos.
+function yuWarn(){try{if(!G||!G.fx)return;const L=G.fx.length,f=G.w+1;let go=false;
+  if(trOn()&&TW&&TW.length){const w=TW[TW.length-1];go=trOpen()&&(f===w[0]||f===w[1])}else go=(L-G.w===5);
+  if(!go)return;
+  G.pl.forEach(ti=>{if(!isHum(ti))return;const t=G.teams[ti];if(!t||!t.acad)return;
+    // v6.16.2: los juveniles suben después de que vencen los contratos, así que cuentan los lugares que se liberan
+    const old=t.acad.filter(y=>y.age>=18).concat(yuL(t).filter(p=>p.age>=18)),exp=t.sq.filter(p=>!p.yu&&p.ct===1&&p.originalOwner==null).length,
+      inc=G.teams.reduce((a,T,i)=>a+(i===ti?0:T.sq.filter(p=>p.pre&&p.pre.to===ti&&p.ct===1).length),0),free=Math.max(0,MAXSQ-sqN(t)+exp-inc);
+    if(old.length<=free)return;
+    const list=old.map(p=>estE(p.n)+' ('+p.r+', '+stars(p.pot)+')').join(', ');
+    mk4Msg(ti,'⚠️ '+(trOn()&&f===TW[TW.length-1][1]&&f!==TW[TW.length-1][0]?_t('Última jornada del libro de pases. '):'')+cmF('Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.',{l:list,k:free}))})}catch(e){}}
+(()=>{const o=finishRound;finishRound=function(){const j0=G&&G.jn,w0=G&&G.w;const r=o.apply(this,arguments);try{if(G&&G.me!=null&&!G.pre&&G.jn!==j0&&G.w!==w0)yuWarn()}catch(e){}return r}})();
+
+Object.assign(I18N['en'],{"Ya tenés {k} juveniles convocados (el máximo). Bajá a alguno al Semillero para convocar a otro.": "You already have {k} youth players called up (the maximum). Send one back to the Academy to call up another.", "Lo convocaron al primer equipo": "Called up to the first team", "{n} fue convocado al primer equipo. Podés bajarlo al Semillero cuando quieras.": "{n} has been called up to the first team. You can send him back to the Academy whenever you want.", "El Semillero está completo: no hay lugar para que vuelva.": "The Academy is full: there's no room for him to return.", "{n} volvió al Semillero para seguir formándose.": "{n} has returned to the Academy to keep developing.", "Jugó {k} partidos arriba y subió {d} puntos.": "He played {k} matches with the first team and improved {d} points.", "{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.": "{n} is a youth player called up from the Academy: he can't be sold or loaned.", "Juveniles en el primer equipo ({k}/{m} convocados)": "Youth players in the first team ({k}/{m} called up)", "Los convocados no ocupan lugar entre los 24 profesionales ni cobran sueldo, y conservan su lugar en el Semillero. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos al Semillero.": "Called-up players don't take one of the 24 professional places or earn wages, and they keep their place in the Academy. If they play, they develop faster; if they don't, they don't develop. At the end of the season they return to the Academy automatically.", "Ningún juvenil en el primer equipo.": "No youth players in the first team.", "Potencial": "Potential", "Partidos": "Matches", "Promovido esta temporada": "Promoted this season", "Bajar al Semillero": "Back to the Academy", "Promover": "Promote", "Juvenil convocado del Semillero": "Youth player called up from the Academy", "Juvenil convocado del Semillero: jugó {k} partidos en el primer equipo y subió {d} puntos.": "Youth player called up from the Academy: he has played {k} matches for the first team and improved {d} points.", "Canterano promovido esta temporada: todavía puede volver al Semillero.": "Academy graduate promoted this season: he can still return to the Academy.", "Última jornada del libro de pases. ": "Last matchday of the transfer window. ", "A fin de temporada cumplen 19 y tienen que subir al primer equipo: {l}. Hoy tenés lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Si querés quedarte con todos, liberá lugares antes de que se cierre el libro de pases.": "At the end of the season they turn 19 and must move up to the first team: {l}. Right now you have room for {k} among the 24 professionals, and those who don't fit will leave the club. If you want to keep them all, free up places before the transfer window closes."});
+Object.assign(I18N['pt-BR'],{"Ya tenés {k} juveniles convocados (el máximo). Bajá a alguno al Semillero para convocar a otro.": "Você já tem {k} juvenis convocados (o máximo). Devolva algum à Base para convocar outro.", "Lo convocaron al primer equipo": "Foi convocado para o time principal", "{n} fue convocado al primer equipo. Podés bajarlo al Semillero cuando quieras.": "{n} foi convocado para o time principal. Você pode devolvê-lo à Base quando quiser.", "El Semillero está completo: no hay lugar para que vuelva.": "A Base está cheia: não há lugar para ele voltar.", "{n} volvió al Semillero para seguir formándose.": "{n} voltou à Base para continuar sua formação.", "Jugó {k} partidos arriba y subió {d} puntos.": "Jogou {k} partidas no time principal e subiu {d} pontos.", "{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.": "{n} é um juvenil convocado da Base: não pode ser vendido nem emprestado.", "Juveniles en el primer equipo ({k}/{m} convocados)": "Juvenis no time principal ({k}/{m} convocados)", "Los convocados no ocupan lugar entre los 24 profesionales ni cobran sueldo, y conservan su lugar en el Semillero. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos al Semillero.": "Os convocados não ocupam lugar entre os 24 profissionais nem recebem salário, e mantêm o lugar na Base. Se jogam, evoluem mais rápido; se não jogam, não evoluem. No fim da temporada voltam sozinhos para a Base.", "Ningún juvenil en el primer equipo.": "Nenhum juvenil no time principal.", "Potencial": "Potencial", "Partidos": "Partidas", "Promovido esta temporada": "Promovido nesta temporada", "Bajar al Semillero": "Devolver à Base", "Promover": "Promover", "Juvenil convocado del Semillero": "Juvenil convocado da Base", "Juvenil convocado del Semillero: jugó {k} partidos en el primer equipo y subió {d} puntos.": "Juvenil convocado da Base: jogou {k} partidas no time principal e subiu {d} pontos.", "Canterano promovido esta temporada: todavía puede volver al Semillero.": "Jogador da base promovido nesta temporada: ainda pode voltar para a Base.", "Última jornada del libro de pases. ": "Última rodada da janela de transferências. ", "A fin de temporada cumplen 19 y tienen que subir al primer equipo: {l}. Hoy tenés lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Si querés quedarte con todos, liberá lugares antes de que se cierre el libro de pases.": "No fim da temporada eles fazem 19 anos e precisam subir para o time principal: {l}. Hoje você tem lugar para {k} entre os 24 profissionais, e os que não couberem vão embora do clube. Se quiser ficar com todos, libere vagas antes do fechamento da janela de transferências."});
+Object.assign(I18N['es'],{"Ya tenés {k} juveniles convocados (el máximo). Bajá a alguno al Semillero para convocar a otro.": "Ya tienes {k} juveniles convocados (el máximo). Baja a alguno al Semillero para convocar a otro.", "Lo convocaron al primer equipo": "Lo convocaron al primer equipo", "{n} fue convocado al primer equipo. Podés bajarlo al Semillero cuando quieras.": "{n} fue convocado al primer equipo. Puedes bajarlo al Semillero cuando quieras.", "El Semillero está completo: no hay lugar para que vuelva.": "El Semillero está completo: no hay lugar para que vuelva.", "{n} volvió al Semillero para seguir formándose.": "{n} volvió al Semillero para seguir formándose.", "Jugó {k} partidos arriba y subió {d} puntos.": "Jugó {k} partidos arriba y subió {d} puntos.", "{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.": "{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.", "Juveniles en el primer equipo ({k}/{m} convocados)": "Juveniles en el primer equipo ({k}/{m} convocados)", "Los convocados no ocupan lugar entre los 24 profesionales ni cobran sueldo, y conservan su lugar en el Semillero. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos al Semillero.": "Los convocados no ocupan lugar entre los 24 profesionales ni cobran sueldo, y conservan su lugar en el Semillero. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos al Semillero.", "Ningún juvenil en el primer equipo.": "Ningún juvenil en el primer equipo.", "Potencial": "Potencial", "Partidos": "Partidos", "Promovido esta temporada": "Promovido esta temporada", "Bajar al Semillero": "Bajar al Semillero", "Promover": "Promover", "Juvenil convocado del Semillero": "Juvenil convocado del Semillero", "Juvenil convocado del Semillero: jugó {k} partidos en el primer equipo y subió {d} puntos.": "Juvenil convocado del Semillero: jugó {k} partidos en el primer equipo y subió {d} puntos.", "Canterano promovido esta temporada: todavía puede volver al Semillero.": "Canterano promovido esta temporada: todavía puede volver al Semillero.", "Última jornada del libro de pases. ": "Última jornada del libro de pases. ", "A fin de temporada cumplen 19 y tienen que subir al primer equipo: {l}. Hoy tenés lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Si querés quedarte con todos, liberá lugares antes de que se cierre el libro de pases.": "A fin de temporada cumplen 19 y tienen que subir al primer equipo: {l}. Hoy tienes lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Si quieres quedarte con todos, libera lugares antes de que se cierre el libro de pases."});
+Object.assign(I18N['es-ES'],{"Ya tenés {k} juveniles convocados (el máximo). Bajá a alguno al Semillero para convocar a otro.": "Ya tienes {k} juveniles convocados (el máximo). Devuelve a alguno a la cantera para convocar a otro.", "Lo convocaron al primer equipo": "Le han convocado con el primer equipo", "{n} fue convocado al primer equipo. Podés bajarlo al Semillero cuando quieras.": "{n} ha sido convocado con el primer equipo. Puedes devolverlo a la cantera cuando quieras.", "El Semillero está completo: no hay lugar para que vuelva.": "La cantera está completa: no hay sitio para que vuelva.", "{n} volvió al Semillero para seguir formándose.": "{n} ha vuelto a la cantera para seguir formándose.", "Jugó {k} partidos arriba y subió {d} puntos.": "Ha jugado {k} partidos arriba y ha subido {d} puntos.", "{n} es un juvenil convocado del Semillero: no se puede vender ni ceder.": "{n} es un juvenil convocado de la cantera: no se puede vender ni ceder.", "Juveniles en el primer equipo ({k}/{m} convocados)": "Juveniles en el primer equipo ({k}/{m} convocados)", "Los convocados no ocupan lugar entre los 24 profesionales ni cobran sueldo, y conservan su lugar en el Semillero. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos al Semillero.": "Los convocados no ocupan plaza entre los 24 profesionales ni cobran sueldo, y conservan su plaza en la cantera. Si juegan, crecen más rápido; si no juegan, no crecen. Al terminar la temporada vuelven solos a la cantera.", "Ningún juvenil en el primer equipo.": "Ningún juvenil en el primer equipo.", "Potencial": "Potencial", "Partidos": "Partidos", "Promovido esta temporada": "Promovido esta temporada", "Bajar al Semillero": "Devolver a la cantera", "Promover": "Promover", "Juvenil convocado del Semillero": "Juvenil convocado de la cantera", "Juvenil convocado del Semillero: jugó {k} partidos en el primer equipo y subió {d} puntos.": "Juvenil convocado de la cantera: ha jugado {k} partidos con el primer equipo y ha subido {d} puntos.", "Canterano promovido esta temporada: todavía puede volver al Semillero.": "Canterano promovido esta temporada: todavía puede volver a la cantera.", "Última jornada del libro de pases. ": "Última jornada del mercado de fichajes. ", "A fin de temporada cumplen 19 y tienen que subir al primer equipo: {l}. Hoy tenés lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Si querés quedarte con todos, liberá lugares antes de que se cierre el libro de pases.": "A final de temporada cumplen 19 y tienen que subir al primer equipo: {l}. Ahora tienes sitio para {k} entre los 24 profesionales, y los que no quepan se irán del club. Si quieres quedarte con todos, libera plazas antes de que se cierre el mercado de fichajes."});
+
+Object.assign(I18N['en'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "At the start of next season they turn 19 and must move up to the first team: {l}. Counting the players whose contracts end and you haven't renewed yet, you'll have room for {k} among the 24 professionals, and those who don't fit will leave the club. To keep them all, free up places before the transfer window closes or let one of the players whose contract ends leave."});
+Object.assign(I18N['pt-BR'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "No começo da próxima temporada eles fazem 19 anos e precisam subir para o time principal: {l}. Contando os que terminam contrato e você ainda não renovou, você vai ter lugar para {k} entre os 24 profissionais, e os que não couberem vão embora do clube. Para ficar com todos, libere vagas antes do fechamento da janela de transferências ou deixe sair algum dos que terminam contrato."});
+Object.assign(I18N['es'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, libera lugares antes de que se cierre el libro de pases o deja que se vaya alguno de los que terminan contrato."});
+Object.assign(I18N['es-ES'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no has renovado, tendrás sitio para {k} entre los 24 profesionales, y los que no quepan se irán del club. Para quedarte con todos, libera plazas antes de que se cierre el mercado de fichajes o deja que se vaya alguno de los que terminan contrato."});
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
