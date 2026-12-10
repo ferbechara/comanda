@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.16.2 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.16.3 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -3473,7 +3473,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.16.2',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.16.3',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -4010,7 +4010,7 @@ function objCheck(O,o){const t=G.teams[O.ci];
   switch(o.k){
    case'pos':{const p=objPos(t);return{ok:p>0&&p<=o.max,now:p+'º',goal:o.max===1?'1º':_t('hasta ')+o.max+'º'}}
    case'bud':return{ok:t.bud>=o.x,now:'$'+f1(t.bud)+' M',goal:'$'+f1(o.x)+' M'};
-   case'tx':return{ok:(O.tx||0)>=o.x,now:(O.tx>=0?'+':'')+f1(O.tx||0)+' M',goal:'+'+f1(o.x)+' M'};
+   case'tx':return{ok:(O.tx||0)>=o.x,now:(O.tx>=0?'+':'')+f1(O.tx||0)+' M'+(O.txS!=null||O.txB!=null?' '+cmF('(ventas +{s} M · compras −{b} M)',{s:f1(O.txS||0),b:f1(O.txB||0)}):''),goal:'+'+f1(o.x)+' M'};
    case'shop':{const v=(((shopOf(t).tot||{}).prof||0)-(O.shp0||0))/1e6;const g=Math.round(v*10)/10;return{ok:g>=o.x,now:'+'+f1(g)+' M',goal:'+'+f1(o.x)+' M'}}
    case'prom':return{ok:(O.prom||0)>=o.x,now:(O.prom||0)+'',goal:o.x+''};
    case'ovr':{const dd=ovr(t)-O.o0;return{ok:dd>=o.x,now:(dd>=0?'+':'')+dd,goal:'+'+o.x}}
@@ -4023,8 +4023,8 @@ function objPrima(k){const O=objOf(k);if(!O||!O.ch)return 0;const s=O.ch.reduce(
 // ---- Seguimiento de juveniles promovidos y de la compraventa ----
 (()=>{const o=promote;promote=function(i){const t=G.teams[G.me],n=t.sq.length;const r=o.apply(this,arguments);const O=objOf(G.cur);if(O&&O.ch&&t.sq.length>n&&O.ci===G.me)O.prom=(O.prom||0)+1;return r}})();
 function objTxWrap(name){const o=window[name];if(typeof o!=='function')return;window[name]=function(){const b=G.pl.map(ci=>G.teams[ci].bud||0);const r=o.apply(this,arguments);
-  try{G.pl.forEach((ci,k)=>{const d=(G.teams[ci].bud||0)-b[k];const O=objOf(k);if(d&&O&&O.ch)O.tx=Math.round(((O.tx||0)+d)*100)/100})}catch(e){}return r}}
-['buy','scBuyF','sell','offer','respond'].forEach(objTxWrap);
+  try{G.pl.forEach((ci,k)=>{const d=(G.teams[ci].bud||0)-b[k];const O=objOf(k);if(d&&O&&O.ch){O.tx=Math.round(((O.tx||0)+d)*100)/100;if(d>0)O.txS=Math.round(((O.txS||0)+d)*100)/100;else O.txB=Math.round(((O.txB||0)-d)*100)/100}})}catch(e){}return r}}
+['buy','scBuyF','sell','offer','respond','vtSell'].forEach(objTxWrap);   // v6.16.3: + vtSell (la venta negociada de la 6.10 no se contaba)
 // ---- Momentos de la temporada ----
 (()=>{const o=finishRound;finishRound=function(){if(OBJ_ON&&G&&G.pl&&!G.pre)G.pl.forEach((ci,k)=>{const O=objOf(k);if(O&&!O.ch)objAccept(k,true)});return o.apply(this,arguments)}})();
 (()=>{const o=newSeason;newSeason=function(){const r=o.apply(this,arguments);try{if(OBJ_ON)G.pl.forEach((ci,k)=>objOffer(k));save();render()}catch(e){}return r}})();
@@ -6760,6 +6760,16 @@ Object.assign(I18N['en'],{"Al empezar la próxima temporada cumplen 19 y tienen 
 Object.assign(I18N['pt-BR'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "No começo da próxima temporada eles fazem 19 anos e precisam subir para o time principal: {l}. Contando os que terminam contrato e você ainda não renovou, você vai ter lugar para {k} entre os 24 profissionais, e os que não couberem vão embora do clube. Para ficar com todos, libere vagas antes do fechamento da janela de transferências ou deixe sair algum dos que terminam contrato."});
 Object.assign(I18N['es'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, libera lugares antes de que se cierre el libro de pases o deja que se vaya alguno de los que terminan contrato."});
 Object.assign(I18N['es-ES'],{"Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no renovaste, vas a tener lugar para {k} entre los 24 profesionales, y los que no entren se van del club. Para quedarte con todos, liberá lugares antes de que se cierre el libro de pases o dejá que se vaya alguno de los que terminan contrato.": "Al empezar la próxima temporada cumplen 19 y tienen que subir al primer equipo: {l}. Contando a los que terminan contrato y todavía no has renovado, tendrás sitio para {k} entre los 24 profesionales, y los que no quepan se irán del club. Para quedarte con todos, libera plazas antes de que se cierre el mercado de fichajes o deja que se vaya alguno de los que terminan contrato."});
+
+
+// ===== Objetivos (v6.16.3) =====
+// Promover a un juvenil convocado (6.16) también cuenta para el objetivo «Promover 2 juveniles al primer equipo».
+(()=>{const o=yuPro;yuPro=function(n){const t=G.teams[G.me],p=t&&t.sq.find(x=>x.n===n&&x.yu);const r=o.apply(this,arguments);
+  try{const O=objOf(G.cur);if(p&&!p.yu&&O&&O.ch&&O.ci===G.me)O.prom=(O.prom||0)+1}catch(e){}return r}})();
+Object.assign(I18N['en'],{"(ventas +{s} M · compras −{b} M)": "(sales +{s} M · purchases −{b} M)"});
+Object.assign(I18N['pt-BR'],{"(ventas +{s} M · compras −{b} M)": "(vendas +{s} M · compras −{b} M)"});
+Object.assign(I18N['es'],{"(ventas +{s} M · compras −{b} M)": "(ventas +{s} M · compras −{b} M)"});
+Object.assign(I18N['es-ES'],{"(ventas +{s} M · compras −{b} M)": "(ventas +{s} M · fichajes −{b} M)"});
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
