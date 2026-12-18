@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.16.3 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.17 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -1340,7 +1340,7 @@ function scoutUI(me){const sc=cos(me).OJE,P=scP(me),j=me.sj,r=me.sr;
   const sel=(k,o)=>'<select onchange="scSet(\''+k+_t('\',this.value)">')+o.map(([v,l])=>'<option value="'+v+'"'+(P[k]==v?' selected':'')+'>'+l+'</option>').join('')+'</select>',
         num=(k,a,b,st)=>'<input type="number" min="'+a+'" max="'+b+'" step="'+st+'" value="'+P[k]+'" onchange="scSet(\''+k+'\',this.value)" style="width:5.2em">';
   h+=win(_t('Parámetros de búsqueda'),'<div class="sc-form">'
-    +_t('<label>Dónde buscar')+sel('o',[['both',_t('Clubes y agentes libres')],['league',_t('Solo jugadores de clubes')],['free',_t('Solo agentes libres')],['loan',_t('Solo cedibles (cesión)')]])+'</label>'
+    +_t('<label>Dónde buscar')+sel('o',[['both',_t('Clubes y agentes libres')],['league',_t('Solo jugadores de clubes')],['free',_t('Solo agentes libres')],['loan',_t('Solo cedibles (cesión)')],['prom',_t('Solo promesas (21 años o menos)')]])+'</label>'
     +_t('<label>Posición')+sel('pos',[['ALL',_t('Todas')],['POR',_t('Arquero')],['DEF',_t('Defensor')],['MED',_t('Mediocampista')],['DEL',_t('Delantero')]])+'</label>'
     +_t('<label>País (liga del club o nacionalidad)')+sel('ct',[['ALL',_t('Cualquiera')]].concat(CTRY.map(c=>[c,_t(CNM[c])])))+'</label>'
     +_t('<label>Edad<span class="rng">')+num('amin',15,45,1)+_t(' a ','rango')+num('amax',15,45,1)+'</span></label>'
@@ -1351,7 +1351,7 @@ function scoutUI(me){const sc=cos(me).OJE,P=scP(me),j=me.sj,r=me.sr;
     +_t('<p class="sm">Para clubes, el precio es el que suele pedir el club (valor del jugador +10%). Para agentes libres, es el precio con descuento. Los jugadores libres del informe son inventados, como los del mercado libre.</p>'));
   const ents=(r?r.l:[]).map((e,k)=>({e,k,p:scPl(e)})).filter(o=>o.p);
   h+=win(_t('Último informe')+(r?' · '+r.by+_t(' · jornada ')+r.w:''),r?'<p class="sm">'+scSum(r.P)+_t('</p><div class="sc"><table><tr><th>Pos</th><th>Jugador</th><th>Nac.</th><th>Edad</th><th>Nivel</th><th>Origen</th><th>Precio / oferta</th><th></th></tr>')
-    +(ents.map(({e,k,p})=>{const lg=e.k=='L';return '<tr><td><span class="badge badge-'+p.p.toLowerCase()+'">'+PLB(p)+'</span></td><td><div class="player-cell">'+getAvatarSVG(p.n,p.p)+p.n+'</div></td><td>'+natB(p,me)+'</td><td>'+p.age+'</td><td><b>'+p.r+'</b></td>'
+    +(ents.map(({e,k,p})=>{const lg=e.k=='L';return '<tr><td><span class="badge badge-'+p.p.toLowerCase()+'">'+PLB(p)+'</span></td><td><div class="player-cell">'+getAvatarSVG(p.n,p.p)+p.n+'</div></td><td>'+natB(p,me)+'</td><td>'+p.age+'</td><td><b>'+p.r+'</b>'+prTag(p,me)+'</td>'
       +'<td>'+(lg?lk('L'+e.ci)+' <span class="sm">['+G.teams[e.ci].country+']</span>':_t('🆓 Agente libre'))+'</td>'
       +'<td>'+(lg?lnTag(e.ci,p)+'<select id="softype'+k+_t('" style="font-size:11px;padding:2px"><option value="buy">Compra</option><option value="loan">Cesión</option></select> <input id="sofr')+k+'" type="number" min="0.1" step="0.1" value="'+scEst(p).toFixed(1)+'" style="width:4.5em"> <button onclick="scOffer('+k+_t(')">Ofertar</button>')
         :'<s>'+f1(val(p))+'</s> <b style="color:var(--primary)">'+f1(mprice(p))+' M</b> <button onclick="scBuyF('+k+')" '+(cupoErr(G.me,p)?_t('disabled title="Cupo de extranjeros completo"'):'')+_t('>Fichar</button>'))+'</td>'
@@ -1956,7 +1956,7 @@ function ctUI(){const L=myCtP().filter(x=>x.p.ct!=null&&x.p.ct<=1);if(!L.length)
 function ctEnd(reps){const pool=[],ai=[];
   G.teams.forEach((t,ti)=>{const hk=G.pl.indexOf(ti),hum=isHum(ti);
     t.sq.slice().forEach(p=>{if(p.ct==null)p.ct=R(1,4);p.ct--;if(p.ct>0)return;
-      if(!hum){const want=(p.r>=ovr(t)-4&&p.age<=32)||p.r>=ovr(t)+2,y=ctNew(p);if(want&&rnScore(p,t,y)>=.5){p.ct=y;return}}
+      if(!hum){const pr=p.pot>=75&&p.age<=23,want=(p.r>=ovr(t)-4&&p.age<=32)||p.r>=ovr(t)+2||pr,y=ctNew(p);if(want&&(rnScore(p,t,y)>=.5||pr)){p.ct=y;return}}   /* v6.17: los clubes de la computadora no dejan ir a sus promesas */
       t.sq.splice(t.sq.indexOf(p),1);if(t.lu)t.lu=t.lu.filter(x=>x!==p.n);p.xc=true;p.fa=true;p.disc=.35;p.boughtThisSeason=false;p.originalOwner=null;
       if(hum){pool.push(p);if(hk>=0)reps[hk].push('📄 '+p.n+' ('+p.p+', '+p.r+_t(') terminó su contrato y se fue libre.'))}else ai.push(p)})});
   // un manager nunca queda con menos de 14: sube juveniles de la cantera
@@ -2602,7 +2602,7 @@ G.mres={};G.parts={};G.cardsM={};G.live=null;G.ord=G.ord.slice(1).concat(G.ord[0
 
 function agef(age){return age<=21?1.3:age<=25?1.1:age>=31?0.7:1}
 
-function aging(p){const a=p.age;let d;if(a<=21)d=R(0,4);else if(a<=25)d=R(-1,2);else if(a<=29)d=R(-2,1);else if(a<=32)d=R(-3,0);else d=R(-4,-1);if(p.pot&&a<=22&&p.r<p.pot)d=Math.min(R(2,6),p.pot-p.r);p.age++;p.f=0;p.i=0;p.y=0;p.s=0;p.cv=0;p.dv=0;p.r=Math.max(40,Math.min(92,p.r+d));return d}
+function aging(p){const a=p.age;let d;if(a<=21)d=R(0,4);else if(a<=25)d=R(-1,2);else if(a<=29)d=R(-2,1);else if(a<=32)d=R(-3,0);else d=R(-4,-1);if(p.pot&&a<=23&&p.r<p.pot)d=Math.min(R(2,6)+Math.floor((p.pot-p.r)/10),p.pot-p.r);if(p.pot&&a<=25&&d>0)d=Math.min(d,Math.max(0,p.pot-p.r));/* v6.17: hasta los 23 y más rápido cuanto más lejos del techo */p.age++;p.f=0;p.i=0;p.y=0;p.s=0;p.cv=0;p.dv=0;p.r=Math.max(40,Math.min(92,p.r+d));return d}
 
 function genOffers(k){const ci=G.pl[k],t=G.teams[ci],ps=table(t.country,t.div).findIndex(x=>x.i==ci)+1;
   const tg=ovr(t)+mpSh(k)+(t.div==1?(ps<=3?6:ps<=8?2:ps>13?-4:0):(ps<=3?3:-6));
@@ -2696,8 +2696,8 @@ function newSeason(){const freed=[];const P3=[],odiv=G.teams.map(t=>t.div);
     });
   });
 
-  G.teams.concat(G.foreign,G.foreignE||[]).forEach((t,i)=>{const out=[],hk=G.pl.indexOf(i);t.sq.forEach(p=>{let d=aging(p);if(SAMC(t)&&p.age<=24&&d>=0&&p.r<92){const x=Math.min(R(0,2),92-p.r);p.r+=x;d+=x}if(hk>=0&&Math.abs(d)>=3)reps[hk].push((d>0?_t('Subió '):_t('Bajó '))+p.n+' ('+p.age+_t(' años): ')+(d>0?'+':'')+d);if(p.age>=35&&Math.random()<(p.age-34)*.35)out.push(p)});
-  out.forEach(p=>{t.sq.splice(t.sq.indexOf(p),1);const y=mkP(p.p,52,natOf(t),t.sq.concat(t.acad||[]));y.age=R(17,19);y.r=R(44,58);y.ct=4;t.sq.push(y);if(hk>=0)reps[hk].push(_t('Se retiró ')+p.n+' ('+p.age+_t('). Llegó de la cantera ')+y.n+' ('+y.age+_t(' años, nivel ')+y.r+').')})});
+  G.teams.concat(G.foreign,G.foreignE||[]).forEach((t,i)=>{const out=[],hk=G.pl.indexOf(i);t.sq.forEach(p=>{let d=aging(p);if(SAMC(t)&&p.age<=24&&d>=0&&p.r<92&&!(p.pot&&p.r>=p.pot)){const x=Math.min(R(0,2),92-p.r,p.pot?p.pot-p.r:92);p.r+=x;d+=x}if(hk>=0&&Math.abs(d)>=3)reps[hk].push((d>0?_t('Subió '):_t('Bajó '))+p.n+' ('+p.age+_t(' años): ')+(d>0?'+':'')+d);if(p.age>=35&&Math.random()<(p.age-34)*.35)out.push(p)});
+  out.forEach(p=>{t.sq.splice(t.sq.indexOf(p),1);const y=mkP(p.p,52,natOf(t),t.sq.concat(t.acad||[]));y.age=R(17,19);y.r=R(44,58);y.ct=4;if(i<G.teams.length&&!G.pl.includes(i))prPot(y);t.sq.push(y);/* v6.17: los pibes de la cantera de la computadora traen potencial */if(hk>=0)reps[hk].push(_t('Se retiró ')+p.n+' ('+p.age+_t('). Llegó de la cantera ')+y.n+' ('+y.age+_t(' años, nivel ')+y.r+').')})});
   const ctFree=ctEnd(reps);
   // v6.16.2 (pedido de Fernando): primero vencen los contratos no renovados (y llegan los precontratos) y después
   // suben los juveniles que cumplen 19: es algo del comienzo de la temporada nueva. Contrato de 3 temporadas, como antes
@@ -3473,7 +3473,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.16.3',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.17',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -6770,6 +6770,62 @@ Object.assign(I18N['en'],{"(ventas +{s} M · compras −{b} M)": "(sales +{s} M 
 Object.assign(I18N['pt-BR'],{"(ventas +{s} M · compras −{b} M)": "(vendas +{s} M · compras −{b} M)"});
 Object.assign(I18N['es'],{"(ventas +{s} M · compras −{b} M)": "(ventas +{s} M · compras −{b} M)"});
 Object.assign(I18N['es-ES'],{"(ventas +{s} M · compras −{b} M)": "(ventas +{s} M · fichajes −{b} M)"});
+
+// ===== Promesas en los clubes de la computadora (v6.17) =====
+// Pedido de Fernando: el gusto de «descubrir» (como en PC Fútbol o Championship Manager): que en cualquier club, también de
+// Tercera, aparezcan pibes con potencial para llegar a 80-85, y uno cada cuatro temporadas, en todo el mundo, con potencial
+// para ser el mejor del mundo en su posición.
+// · Potencial oculto (p.pot) para los jóvenes de los clubes de liga: los que llegan de la cantera cuando alguien se retira y,
+//   una sola vez, los de 21 años o menos que ya estaban (al empezar la partida o al abrir una partida vieja). Reparto: la
+//   mayoría con techo modesto (su nivel + 3 a 12, hasta 78) y algunos de 70-79.
+// · Joyas (potencial 80-88): cada temporada, en cada país, entre 3 y 6 pibes de 16-18 años debutan en clubes de la
+//   computadora elegidos al azar entre todos los de la liga (todas las divisiones). Se generan aparte de los retiros porque
+//   los retiros caen mucho después de las primeras temporadas (simulación: de 6 a 1 por país).
+// · «El elegido»: cada 4 temporadas, un juvenil de 16-17 años de un club de liga cualquiera recibe potencial 92 (el máximo).
+// · El potencial no se ve: el ojeador lo estima (con más error cuanto peor es) y tiene el filtro «Solo promesas».
+// · Crecimiento (vale para todos, también los canteranos de los managers): con potencial se crece hasta los 23 años, y más
+//   rápido cuanto más lejos está el techo (+1 por cada 8 puntos que faltan), sin superarlo nunca.
+const PR_J0=.015,PR_B0=.08,PR_J=0,PR_B=.19,PR_EV=4,PR_G=[3,6];
+function prPot(y,first){const x=Math.random(),pj=first?PR_J0:PR_J,pb=first?PR_B0:PR_B;let pot;
+  if(x<pj)pot=R(80,88);else if(x<pj+pb)pot=R(70,79);else pot=Math.min(78,y.r+R(3,12));
+  // Los que ya son buenos (al empezar, en clubes grandes) conservan margen para crecer: su nivel + 3 a 10.
+  y.pot=Math.min(92,Math.max(pot,y.r+(first?R(3,10):2)));return y}
+function prInit(){if(!G||!G.teams||G.pv)return;G.pv=1;
+  G.teams.forEach((t,ci)=>{if(G.pl.includes(ci))return;(t.sq||[]).forEach(p=>{if(p.age<=21&&!p.pot)prPot(p,true)})});prGems();prChosen(true)}
+// Joyas de la temporada: 3 a 6 por país, en clubes de la computadora de cualquier división
+function prGems(){try{const C=[...new Set(G.teams.map(t=>t.country))];
+  C.forEach(c=>{const L=G.teams.map((t,ci)=>ci).filter(ci=>G.teams[ci].country===c&&!G.pl.includes(ci)&&sqN(G.teams[ci])<MAXSQ-1);let k=R(PR_G[0],PR_G[1]);
+    while(k-->0&&L.length){const ci=L.splice(Math.floor(Math.random()*L.length),1)[0],t=G.teams[ci];
+      const y=mkP(pick(['POR','DEF','DEF','MED','MED','DEL','DEL']),50,natOf(t),t.sq);y.age=R(16,18);y.r=R(44,56);y.ct=4;y.pot=80+Math.floor(Math.pow(Math.random(),1.8)*9);y.prG=1;t.sq.push(y)}})}catch(e){}}
+// El elegido: cada PR_EV temporadas (y uno al empezar)
+function prChosen(force){try{const last=G.prE?G.prE.s:-99;if(!force&&G.s-last<PR_EV)return;if(force&&G.prE)return;
+  const L=G.teams.map((t,ci)=>ci).filter(ci=>!G.pl.includes(ci));const ci=pick(L),t=G.teams[ci];
+  const c=t.sq.filter(p=>p.age<=19&&p.originalOwner==null).sort((a,b)=>a.age-b.age);let p=c[0];
+  if(!p){p=mkP(pick(POS),50,natOf(t),t.sq);p.ct=4;t.sq.push(p)}
+  p.age=Math.min(p.age,R(16,17));p.r=Math.min(Math.max(p.r,46),56);p.pot=92;p.prE=1;p.ct=Math.max(p.ct||0,4);G.prE={s:G.s,n:p.n}}catch(e){}}
+// Estimación del ojeador (estable para cada jugador y ojeador)
+function prHash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return ((h>>>0)%2001)/1000-1}
+function prEst(p,t){if(!p||!p.pot)return null;const sc=cos(t).OJE;if(!sc)return null;const a=Math.max(2,Math.round((100-sc.q)/4));
+  return Math.max(55,Math.min(92,Math.round(p.pot+a*prHash(p.n+'|'+sc.n))))}
+function prTag(p,t){const e=prEst(p,t);if(e==null||p.age>23)return '';return '<div class="pr-st" title="'+_t('Potencial estimado por tu ojeador')+'">'+stars(e)+'</div>'}
+// Ojeador: «Solo promesas» = jóvenes de 21 años o menos de clubes de liga con potencial estimado de 70 o más
+(()=>{const o=scoutFind;scoutFind=function(t,P,q){if(P.o!=='prom')return o.apply(this,arguments);const ti=G.teams.indexOf(t),n=scCount(q),A=[];
+  G.teams.forEach((x,ci)=>{if(ci==ti||(P.ct!='ALL'&&x.country!=P.ct))return;
+    x.sq.forEach(p=>{if(p.boughtThisSeason||p.originalOwner!=null||p.yu)return;if(P.pos!='ALL'&&p.p!=P.pos)return;
+      if(p.age<P.amin||p.age>Math.min(21,P.amax)||scEst(p)>P.pmax)return;const e=prEst(p,t);if(e==null||e<70)return;A.push({k:'L',ci,n:p.n,e})})});
+  // El ojeador no encuentra siempre a los mejores: ordena por su estimación con algo de azar y entrega los primeros.
+  return A.map(x=>({x,k:x.e+Math.random()*8})).sort((a,b)=>b.k-a.k).slice(0,n).map(o=>o.x).sort((a,b)=>(b.e-a.e)||(scPl(b).r-scPl(a).r))}})();
+(()=>{const o=scSum;scSum=function(P){const s=o.apply(this,arguments);return P.o==='prom'?_t('Solo promesas (21 años o menos)')+' · '+s:s}})();
+// Inicio y partidas viejas
+(()=>{const o=startGame;startGame=function(){const r=o.apply(this,arguments);try{if(G&&G.me!=null)prInit()}catch(e){}return r}})();
+(()=>{const o=finishRound;finishRound=function(){try{if(G&&G.me!=null&&!G.pv)prInit()}catch(e){}return o.apply(this,arguments)}})();
+(()=>{const o=newSeason;newSeason=function(){const r=o.apply(this,arguments);try{if(G&&G.pv){prGems();prChosen(false)}}catch(e){}return r}})();
+(()=>{const st=document.createElement('style');st.id='promesas-617';st.textContent=`.pr-st{font-size:11px;color:var(--accent-gold);letter-spacing:1px;white-space:nowrap}`;document.head.appendChild(st)})();
+
+Object.assign(I18N['en'],{"Potencial estimado por tu ojeador": "Potential estimated by your scout", "Solo promesas (21 años o menos)": "Prospects only (21 or younger)"});
+Object.assign(I18N['pt-BR'],{"Potencial estimado por tu ojeador": "Potencial estimado pelo seu olheiro", "Solo promesas (21 años o menos)": "Só promessas (21 anos ou menos)"});
+Object.assign(I18N['es'],{"Potencial estimado por tu ojeador": "Potencial estimado por tu ojeador", "Solo promesas (21 años o menos)": "Solo promesas (21 años o menos)"});
+Object.assign(I18N['es-ES'],{"Potencial estimado por tu ojeador": "Potencial estimado por tu ojeador", "Solo promesas (21 años o menos)": "Solo promesas (21 años o menos)"});
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
