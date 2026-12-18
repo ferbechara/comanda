@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.17 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.17.1 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -2903,8 +2903,7 @@ function finBal(me){const pay=wages(me),sp=spInc(me);
 function finRes(me){const pay=wages(me),pp=payroll(me),sp=spInc(me),L=me.led,
   sc=[[_t('Local · victoria'),1,'W'],[_t('Local · empate'),1,'D'],[_t('Visitante · victoria'),0,'W'],[_t('Visitante · empate'),0,'D'],[_t('Visitante · derrota'),0,'L']];
   let h=win(_t('¿Cuánto deja una jornada?'),_t('<div class="sc"><table><tr><th>Escenario</th><th>Partido</th><th>Sponsor</th><th>Salarios</th><th>Neto</th></tr>')+sc.map(([n,home,r])=>{const inc=incP(me,home,r),net=inc+sp-pay;return `<tr><td>${n}</td><td>+${f2(inc)}</td><td>+${f2(sp)}</td><td>−${f2(pay)}</td><td><b style="color:var(--${net>=0?'success':'danger'})">${sgn(net)} M</b></td></tr>`}).join('')+_t('</table></div><p class="sm">Los salarios son el 0,4% del valor de cada jugador por jornada, más el sueldo de tus entrenadores. El estadio sube el ingreso de local, no el de visitante.</p>'));
-  if(L&&L.h&&L.h.length){const mx=Math.max(.01,...L.h.map(Math.abs)),tot=L.m+L.s+(L.t||0)-L.p,j0=G.w-L.h.length;
-    h+=win(_t('Temporada en curso'),_t('<div class="fin-grid"><div class="fin-kpi"><span class="sm">Partidos</span><b>+')+f2(L.m)+_t(' M</b></div><div class="fin-kpi"><span class="sm">Sponsor</span><b>+')+f2(L.s)+_t(' M</b></div><div class="fin-kpi"><span class="sm">Salarios</span><b>−')+f2(L.p)+_t(' M</b></div><div class="fin-kpi"><span class="sm">Neto acumulado</span><b style="color:var(--')+(tot>=0?'success':'danger')+')">'+sgn(tot)+_t(' M</b></div></div><p class="sm">Neto de cada jornada (verde: ganás plata, rojo: perdés):</p><div class="fin-bars">')+L.h.map((v,i)=>`<div class="fin-bar" title="Jornada ${j0+i+1}: ${sgn(v)} M" style="height:${Math.max(4,Math.round(Math.abs(v)/mx*46))}${_t("px;background:var(--")}${v>=0?'success':'danger'})"></div>`).join('')+_t('</div><p class="sm">Cuenta partidos, sponsor y salarios. No incluye fichajes, ventas, entrenamiento intensivo ni los premios de fin de temporada.</p>'))}
+  h+=flUI(me);   /* v6.17.1: la temporada en curso con todos los movimientos de la caja */
   const top=[...me.sq].sort((a,b)=>sal(b)-sal(a)).slice(0,5);
   return h+win(_t('Los 5 salarios más altos'),_t('<table><tr><th>Jugador</th><th>Pos</th><th>Nivel</th><th>Salario por jornada</th><th>% de la planilla</th></tr>')+top.map(p=>`<tr><td>${p.n}</td><td>${PLB(p)}</td><td>${p.r}</td><td>${f2(sal(p))} M</td><td>${Math.round(sal(p)/pp*100)}%</td></tr>`).join('')+_t('</table><p class="sm">Planilla: ')+me.sq.length+_t(' jugadores (')+f2(pp)+_t(' M) + entrenadores (')+f2(coachPay(me))+' M) = '+f2(pay)+_t(' M por jornada (')+f1(pay*G.fx.length)+_t(' M por temporada).</p>'))}
 function finEst(me){const l=staL(me),k=kk(me),cur=STA[l];
@@ -3473,7 +3472,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.17',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.17.1',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -6826,6 +6825,83 @@ Object.assign(I18N['en'],{"Potencial estimado por tu ojeador": "Potential estima
 Object.assign(I18N['pt-BR'],{"Potencial estimado por tu ojeador": "Potencial estimado pelo seu olheiro", "Solo promesas (21 años o menos)": "Só promessas (21 anos ou menos)"});
 Object.assign(I18N['es'],{"Potencial estimado por tu ojeador": "Potencial estimado por tu ojeador", "Solo promesas (21 años o menos)": "Solo promesas (21 años o menos)"});
 Object.assign(I18N['es-ES'],{"Potencial estimado por tu ojeador": "Potencial estimado por tu ojeador", "Solo promesas (21 años o menos)": "Solo promesas (21 años o menos)"});
+
+// ===== Finanzas claras (v6.17.1) =====
+// Antes, las barras de Finanzas mostraban solo el resultado del día de partido (taquilla, sponsor, TV, vallas, tienda y
+// sueldos): las compras y ventas, los empleados despedidos, el entrenamiento intensivo, los premios y las ampliaciones
+// movían la caja sin quedar registrados. Ahora toda la plata de cada club de un manager pasa por un registro:
+// · La caja (t.bud) de los clubes de los managers tiene un «portero» (getter/setter): cada movimiento se anota en el rubro
+//   de la función que se está ejecutando (la más interna). Lo que no se puede clasificar cae en «Otros», así la cuenta
+//   siempre cierra con la caja.
+// · El día de partido se reparte con lo que ya llevaba la contabilidad de la jornada (t.led): taquilla y TV a «Partidos»,
+//   sponsor, vallas y tienda a «Comercial», sueldos de jugadores y empleados a «Sueldos».
+// · Cada barra es el cambio real de la caja desde la jornada anterior (incluye lo hecho entre jornadas); tocándola se ve el
+//   desglose. Se guarda la temporada en curso y la anterior (t.fl, t.flp): unos pocos KB.
+const FL_K=['par','com','sue','fic','inv','pre','otr'];
+const FL_N=()=>({par:_t('Partidos (taquilla y TV)'),com:_t('Comercial (sponsor, vallas y tienda)'),sue:_t('Sueldos y entrenamiento'),fic:_t('Fichajes, ventas y cesiones'),inv:_t('Inversiones (estadio, tienda, Semillero)'),pre:_t('Premios, bonos y ayudas'),otr:_t('Otros')});
+const FL_S=[];let FL_TV=new Map();
+const flR=x=>Math.round(x*100)/100;
+function flL(t){if(!t.fl||t.fl.s!==G.s){if(t.fl&&t.fl.s<G.s)t.flp=t.fl;t.fl={s:G.s,b0:flR(t._bud||0),c:{},cur:{},h:[],mid:G.jn>0?1:0}}return t.fl}
+function flMv(t,d){if(!d||!isFinite(d))return;try{if(!G||!G.pl||!G.pl.includes(G.teams.indexOf(t)))return;const L=flL(t),k=FL_S.length?FL_S[FL_S.length-1]:'otr';
+  const c=L.c[k]||(L.c[k]={i:0,e:0});if(d>0)c.i=flR(c.i+d);else c.e=flR(c.e-d);L.cur[k]=flR((L.cur[k]||0)+d)}catch(e){}}
+function flAdd(t,k,d){if(!d)return;const L=flL(t),c=L.c[k]||(L.c[k]={i:0,e:0});if(d>0)c.i=flR(c.i+d);else c.e=flR(c.e-d);L.cur[k]=flR((L.cur[k]||0)+d)}
+function flHook(t){if(!t)return;const ds=Object.getOwnPropertyDescriptor(t,'bud');if(ds&&ds.get)return;const v=t.bud;
+  Object.defineProperty(t,'_bud',{value:typeof v==='number'?v:0,writable:true,enumerable:false,configurable:true});
+  Object.defineProperty(t,'bud',{get(){return this._bud},set(x){const d=(+x||0)-(this._bud||0);flMv(this,d);this._bud=x},enumerable:true,configurable:true});
+  flL(t)}
+function flHookAll(){try{if(G&&G.pl&&G.teams)G.pl.forEach(ci=>flHook(G.teams[ci]))}catch(e){}}
+function flWrap(name,k){const o=window[name];if(typeof o!=='function')return;window[name]=function(){flHookAll();FL_S.push(k);try{return o.apply(this,arguments)}finally{FL_S.pop()}}}
+[['buy','fic'],['scBuyF','fic'],['offer','fic'],['respond','fic'],['vtSell','fic'],['sell','fic'],
+ ['buySta','inv'],['shopUp','inv'],['buySem','inv'],['pstadDo','inv'],
+ ['shopMake','com'],['train','sue'],['fireCoach','sue'],
+ ['renewClub','pre'],['cupRound','pre'],['icRound','pre'],['ncRound','pre'],['superRound','pre'],['natEnd','pre'],['natOut','pre'],['natStart','pre'],
+ ['u20Fin','pre'],['u20Start','pre'],['wcHostEnd','pre'],['anfReq','pre'],['anfTick','pre'],['presTick','pre'],['presTakeNow','pre'],['paid','pre'],['comApply','pre'],['comSeason','pre'],['evRes','pre'],['cupSupPre','pre'],
+ ['newSeason','pre'],['vMomGo','otr']].forEach(([n,k])=>flWrap(n,k));
+// TV y vallas vienen juntas en la contabilidad de la jornada: se separan acá
+(()=>{const o=LGc;LGc=function(t,cm){try{const x=FL_TV.get(t)||{tv:0,va:0};x.tv+=cm.tv||0;x.va+=cm.va||0;FL_TV.set(t,x)}catch(e){}return o.apply(this,arguments)}})();
+// La jornada: el neto del día de partido se reparte por rubro y se cierra la barra
+(()=>{const o=finishRound;finishRound=function(){flHookAll();const j0=G.jn,snap=new Map();FL_TV=new Map();
+  G.pl.forEach(ci=>{const t=G.teams[ci],L=t.led||{};snap.set(t,{led:t.led,m:L.m||0,s:L.s||0,p:L.p||0,tt:L.t||0})});
+  FL_S.push('jor');let r;try{r=o.apply(this,arguments)}finally{FL_S.pop()}
+  try{if(G.jn!==j0)G.pl.forEach(ci=>{const t=G.teams[ci];flHook(t);const L=flL(t),j=L.cur.jor||0;delete L.cur.jor;const cj=L.c.jor;delete L.c.jor;
+      const a=snap.get(t)||{},N=t.led||{},same=a.led===t.led,dm=(N.m||0)-(same?a.m:0),ds=(N.s||0)-(same?a.s:0),dp=(N.p||0)-(same?a.p:0),dt=(N.t||0)-(same?a.tt:0),x=FL_TV.get(t)||{tv:0,va:0};
+      if(j){const par=flR(dm+x.tv),com=flR(ds+x.va+dt),sue=flR(-dp),rest=flR(j-par-com-sue);flAdd(t,'par',par);flAdd(t,'com',com);flAdd(t,'sue',sue);if(Math.abs(rest)>=.005)flAdd(t,'otr',rest)}
+      const n=flR(Object.values(L.cur).reduce((m,v)=>m+v,0));L.h.push({j:G.jn,n,d:L.cur});L.h=L.h.slice(-40);L.cur={}})}catch(e){}
+  return r}})();
+// Pantalla
+let FL_DET=null;
+function flDet(i){const t=G.teams[G.me],L=t&&t.fl,b=L&&L.h[i],el=document.getElementById('fl-det');if(!b||!el)return;const N=FL_N();
+  el.innerHTML='<b>'+_t('Jornada')+' '+b.j+': '+sgn(b.n)+' M</b>'+(Object.keys(b.d).length?' · '+FL_K.filter(k=>b.d[k]).map(k=>N[k].replace(/ \(.*\)$/,'')+' '+sgn(b.d[k])).join(' · '):'');
+  document.querySelectorAll('.fl-bar').forEach((x,k)=>x.classList.toggle('on',k===i))}
+function flTab(L){const N=FL_N();let ti=0,te=0;
+  const rows=FL_K.filter(k=>L.c[k]&&(L.c[k].i||L.c[k].e)).map(k=>{const c=L.c[k];ti+=c.i;te+=c.e;const n=c.i-c.e;
+    return '<tr><td>'+N[k]+'</td><td>'+(c.i?'+'+f2(c.i):'—')+'</td><td>'+(c.e?'−'+f2(c.e):'—')+'</td><td><b style="color:var(--'+(n>=0?'success':'danger')+')">'+sgn(n)+'</b></td></tr>'}).join('');
+  return '<div class="sc"><table class="fl-t"><tr><th>'+_t('Rubro')+'</th><th>'+_t('Ingresos')+'</th><th>'+_t('Egresos')+'</th><th>'+_t('Neto')+'</th></tr>'+rows
+    +'<tr class="fl-tot"><td>'+_t('Total')+'</td><td>+'+f2(ti)+'</td><td>−'+f2(te)+'</td><td><b>'+sgn(ti-te)+'</b></td></tr></table></div>'}
+function flUI(me){flHook(me);const L=flL(me),N=FL_N();let h='';
+  const caja=flR(me.bud),tot=flR(caja-L.b0);
+  let b='<div class="fin-grid"><div class="fin-kpi"><span class="sm">'+_t('Caja al empezar')+(L.mid?' *':'')+'</span><b>'+f2(L.b0)+' M</b></div><div class="fin-kpi"><span class="sm">'+_t('Caja hoy')+'</span><b>'+f2(caja)+' M</b></div><div class="fin-kpi"><span class="sm">'+_t('Diferencia')+'</span><b style="color:var(--'+(tot>=0?'success':'danger')+')">'+sgn(tot)+' M</b></div></div>';
+  if(L.h.length){const mx=Math.max(.01,...L.h.map(x=>Math.abs(x.n)));
+    b+='<p class="sm">'+_t('Cambio de la caja en cada jornada, con todo incluido (verde: entra plata, rojo: sale). Tocá una barra para ver el detalle.')+'</p><div class="fin-bars fl-bars">'
+      +L.h.map((x,i)=>'<div class="fin-bar fl-bar" role="button" tabindex="0" onclick="flDet('+i+')" title="'+_t('Jornada')+' '+x.j+': '+sgn(x.n)+' M" style="height:'+Math.max(4,Math.round(Math.abs(x.n)/mx*46))+'px;background:var(--'+(x.n>=0?'success':'danger')+')"></div>').join('')+'</div><p class="sm fl-det" id="fl-det">&nbsp;</p>'}
+  b+=flTab(L);
+  const pend=flR(Object.values(L.cur).reduce((m,v)=>m+v,0));if(Math.abs(pend)>=.01)b+='<p class="sm">'+cmF('Desde la última jornada: {v} M (entra en la próxima barra).',{v:sgn(pend)})+'</p>';
+  if(L.mid)b+='<p class="sm">* '+_t('El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.')+'</p>';
+  h+=win(_t('Temporada en curso'),b);
+  if(me.flp&&me.flp.c&&Object.keys(me.flp.c).length)h+=win(_t('Temporada anterior'),flTab(me.flp));
+  return h}
+(()=>{const st=document.createElement('style');st.id='finanzas-6171';st.textContent=`
+.fl-bars .fl-bar{cursor:pointer}.fl-bars .fl-bar.on{outline:2px solid var(--accent-gold);outline-offset:1px}
+.fl-det{min-height:1.4em}.fl-t td:not(:first-child),.fl-t th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fl-tot td{border-top:2px solid var(--line,rgba(127,140,155,.4));font-weight:700}
+`;document.head.appendChild(st)})();
+// Se engancha la caja de cada club de un manager apenas aparece (partida nueva, partida cargada, cambio de club, otro manager)
+(()=>{const o=render;render=function(){try{if(G&&G.me!=null)flHookAll()}catch(e){}return o.apply(this,arguments)}})();
+
+Object.assign(I18N['en'],{"Partidos (taquilla y TV)": "Matches (gate and TV)", "Comercial (sponsor, vallas y tienda)": "Commercial (sponsor, boards and shop)", "Sueldos y entrenamiento": "Wages and training", "Fichajes, ventas y cesiones": "Signings, sales and loans", "Inversiones (estadio, tienda, Semillero)": "Investments (stadium, shop, Academy)", "Premios, bonos y ayudas": "Prizes, bonuses and grants", "Otros": "Other", "Jornada": "Matchday", "Rubro": "Item", "Ingresos": "Income", "Egresos": "Expenses", "Neto": "Net", "Total": "Total", "Caja al empezar": "Cash at start", "Caja hoy": "Cash today", "Diferencia": "Difference", "Cambio de la caja en cada jornada, con todo incluido (verde: entra plata, rojo: sale). Tocá una barra para ver el detalle.": "Change in cash each matchday, everything included (green: money in, red: money out). Tap a bar to see the details.", "Desde la última jornada: {v} M (entra en la próxima barra).": "Since the last matchday: {v} M (goes into the next bar).", "El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.": "Tracking started mid-season, when you opened this version: earlier movements aren't broken down.", "Temporada anterior": "Previous season"});
+Object.assign(I18N['pt-BR'],{"Partidos (taquilla y TV)": "Partidas (bilheteria e TV)", "Comercial (sponsor, vallas y tienda)": "Comercial (patrocinador, placas e loja)", "Sueldos y entrenamiento": "Salários e treinamento", "Fichajes, ventas y cesiones": "Contratações, vendas e empréstimos", "Inversiones (estadio, tienda, Semillero)": "Investimentos (estádio, loja, Base)", "Premios, bonos y ayudas": "Prêmios, bônus e ajudas", "Otros": "Outros", "Jornada": "Rodada", "Rubro": "Item", "Ingresos": "Receitas", "Egresos": "Despesas", "Neto": "Líquido", "Total": "Total", "Caja al empezar": "Caixa no início", "Caja hoy": "Caixa hoje", "Diferencia": "Diferença", "Cambio de la caja en cada jornada, con todo incluido (verde: entra plata, rojo: sale). Tocá una barra para ver el detalle.": "Variação do caixa em cada rodada, com tudo incluído (verde: entra dinheiro, vermelho: sai). Toque numa barra para ver o detalhe.", "Desde la última jornada: {v} M (entra en la próxima barra).": "Desde a última rodada: {v} M (entra na próxima barra).", "El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.": "O registro começou no meio da temporada, quando você abriu esta versão: o anterior não está detalhado.", "Temporada anterior": "Temporada anterior"});
+Object.assign(I18N['es'],{"Partidos (taquilla y TV)": "Partidos (taquilla y TV)", "Comercial (sponsor, vallas y tienda)": "Comercial (patrocinador, vallas y tienda)", "Sueldos y entrenamiento": "Sueldos y entrenamiento", "Fichajes, ventas y cesiones": "Fichajes, ventas y cesiones", "Inversiones (estadio, tienda, Semillero)": "Inversiones (estadio, tienda, Semillero)", "Premios, bonos y ayudas": "Premios, bonos y ayudas", "Otros": "Otros", "Jornada": "Jornada", "Rubro": "Rubro", "Ingresos": "Ingresos", "Egresos": "Egresos", "Neto": "Neto", "Total": "Total", "Caja al empezar": "Caja al empezar", "Caja hoy": "Caja hoy", "Diferencia": "Diferencia", "Cambio de la caja en cada jornada, con todo incluido (verde: entra plata, rojo: sale). Tocá una barra para ver el detalle.": "Cambio de la caja en cada jornada, con todo incluido (verde: entra dinero, rojo: sale). Toca una barra para ver el detalle.", "Desde la última jornada: {v} M (entra en la próxima barra).": "Desde la última jornada: {v} M (entra en la próxima barra).", "El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.": "El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.", "Temporada anterior": "Temporada anterior"});
+Object.assign(I18N['es-ES'],{"Partidos (taquilla y TV)": "Partidos (taquilla y TV)", "Comercial (sponsor, vallas y tienda)": "Comercial (patrocinador, vallas y tienda)", "Sueldos y entrenamiento": "Sueldos y entrenamiento", "Fichajes, ventas y cesiones": "Fichajes, ventas y cesiones", "Inversiones (estadio, tienda, Semillero)": "Inversiones (estadio, tienda, cantera)", "Premios, bonos y ayudas": "Premios, primas y ayudas", "Otros": "Otros", "Jornada": "Jornada", "Rubro": "Concepto", "Ingresos": "Ingresos", "Egresos": "Gastos", "Neto": "Neto", "Total": "Total", "Caja al empezar": "Caja al empezar", "Caja hoy": "Caja hoy", "Diferencia": "Diferencia", "Cambio de la caja en cada jornada, con todo incluido (verde: entra plata, rojo: sale). Tocá una barra para ver el detalle.": "Cambio de la caja en cada jornada, con todo incluido (verde: entra dinero, rojo: sale). Toca una barra para ver el detalle.", "Desde la última jornada: {v} M (entra en la próxima barra).": "Desde la última jornada: {v} M (entra en la próxima barra).", "El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.": "El registro empezó a mitad de temporada, cuando abriste esta versión: lo anterior no está desglosado.", "Temporada anterior": "Temporada anterior"});
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
