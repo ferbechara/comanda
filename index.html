@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.18 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.18.1 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -1273,7 +1273,7 @@ const wages=t=>payroll(t)+coachPay(t);
 const cLeft=()=>Math.max(0,G.fx.length-G.w);
 function mkCoach(p){return{n:pick(FN)[0]+'. '+pick(LNA),p,q:Math.round(40+Math.pow(Math.random(),1.3)*48)}}
 function mkCoachMk(){G.cm=[];CPS.forEach(p=>{for(let k=0;k<3;k++)G.cm.push(mkCoach(p))});G.cm.sort((a,b)=>CPS.indexOf(a.p)-CPS.indexOf(b.p)||b.q-a.q)}
-function addCoaches(){CPS.forEach(p=>{const c=mkCoach(p);c.nw=G.w;G.cm.push(c);const l=G.cm.filter(x=>x.p==p);if(l.length>5){const w=l.reduce((m,x)=>x.q<m.q?x:m);G.cm.splice(G.cm.indexOf(w),1)}});G.cm.sort((a,b)=>CPS.indexOf(a.p)-CPS.indexOf(b.p)||b.q-a.q)}
+function addCoaches(){CPS.forEach(p=>{const c=mkCoach(p);c.nw=G.w;G.cm.push(c);const l=G.cm.filter(x=>x.p==p);if(l.length>Math.max(5,cmNeed())){const w=l.reduce((m,x)=>x.q<m.q?x:m);G.cm.splice(G.cm.indexOf(w),1)}});G.cm.sort((a,b)=>CPS.indexOf(a.p)-CPS.indexOf(b.p)||b.q-a.q)}
 function rnCoach(pos,f){const c=cos(G.teams[G.me])[pos];if(c){c.rn=f;G.msg=f?_t('Renovaste a ')+c.n+_t(' por una temporada más.'):c.n+_t(' se va al empezar la temporada (sin indemnización).')}render()}
 function coachEndUI(me){const co=cos(me),has=CPS.filter(p=>co[p]);if(!has.length)return'';
   return _t('<p><b>Contratos del cuerpo técnico</b></p><p class="sm">Los contratos duran una temporada y vencen ahora. Renovar mantiene al entrenador con el mismo sueldo; si lo dejás ir, no se paga indemnización. Los que no renueves se van al empezar la temporada.</p><div class="sc"><table><tr><th>Línea</th><th>Entrenador</th><th>Calidad</th><th>Sueldo</th><th>Contrato</th></tr>')+has.map(pos=>{const c=co[pos];return '<tr><td>'+_t(CPN[pos])+'</td><td>'+c.n+'</td><td><b>'+c.q+'</b></td><td>'+f2(csal(c.q))+_t(' M/jor.</td><td>')+(c.rn?_t('<b style="color:var(--success)">✔ Renovado</b> <button onclick="rnCoach(\'')+pos+_t('\',false)">Dejar ir</button>'):_t('<span class="sm">Se va</span> <button onclick="rnCoach(\'')+pos+_t('\',true)">Renovar</button>'))+'</td></tr>'}).join('')+'</table></div>'}
@@ -3472,7 +3472,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.18',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.18.1',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -6956,6 +6956,24 @@ Object.assign(I18N['en'],{"{n} no quiere firmar con tu club.": "{n} doesn't want
 Object.assign(I18N['pt-BR'],{"{n} no quiere firmar con tu club.": "{n} não quer assinar com o seu clube.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "No multijogador, cada técnico pode contratar até 2 agentes livres por turno. No seu próximo turno você poderá continuar.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Pré-temporada: escolhe primeiro quem terminou mais abaixo na temporada passada. Ordem: {o}. Cada técnico pode contratar até 2 agentes livres por turno."});
 Object.assign(I18N['es'],{"{n} no quiere firmar con tu club.": "{n} no quiere firmar con tu club.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno podrás seguir.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno."});
 Object.assign(I18N['es-ES'],{"{n} no quiere firmar con tu club.": "{n} no quiere fichar por tu club.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "En el multijugador, cada mánager puede fichar hasta 2 agentes libres por turno. En tu próximo turno podrás seguir.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada mánager puede fichar hasta 2 agentes libres por turno."});
+
+// ===== Correcciones del multijugador (v6.18.1) =====
+// 1) Empleados: la lista inicial traía 3 por puesto y el mercado guardaba hasta 5, sin importar cuántos managers hubiera;
+//    con 4, el último en elegir podía quedarse sin nadie. Ahora hay al menos (managers + 2) por puesto, y al sumarse alguien
+//    a una partida empezada se completa la lista.
+// 2) Un manager que se suma a una partida empezada no recibía objetivos de la Directiva: ahora se le ofrecen al sumarse.
+// 3) Al irse un manager, la cartera y la cuenta de precontratos (guardadas por número de manager) se reacomodan, como ya se
+//    hacía con los objetivos y el resto.
+function cmNeed(){return Math.max(3,((G&&G.pl)||[]).length+2)}
+function cmTop(){try{CPS.forEach(p=>{while(G.cm.filter(x=>x.p===p).length<cmNeed())G.cm.push(mkCoach(p))});G.cm.sort((a,b)=>CPS.indexOf(a.p)-CPS.indexOf(b.p)||b.q-a.q)}catch(e){}}
+(()=>{const o=startGame;startGame=function(){const r=o.apply(this,arguments);try{if(G&&G.cm)cmTop()}catch(e){}return r}})();
+(()=>{const o=mkCoachMk;mkCoachMk=function(){const r=o.apply(this,arguments);cmTop();return r}})();
+(()=>{const o=joinGame;joinGame=function(){const n0=(G.pl||[]).length;const r=o.apply(this,arguments);
+  try{if(G.pl.length>n0){const k=G.pl.length-1;cmTop();if(typeof OBJ_ON!=='undefined'&&OBJ_ON)objOffer(k);save();render()}}catch(e){}return r}})();
+(()=>{const o=leaveGame;leaveGame=function(){const k=G.cur,n0=(G.pl||[]).length;const r=o.apply(this,arguments);
+  try{if(G.pl.length<n0){const sh=o2=>{if(!o2)return o2;const q={};Object.keys(o2).forEach(x=>{x=+x;if(x!==k)q[x>k?x-1:x]=o2[x]});return q};
+    G.cart=sh(G.cart);G.pc4=sh(G.pc4);/* G.obj ya lo reacomoda el módulo de objetivos */save();render()}}catch(e){}return r}})();
+
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
