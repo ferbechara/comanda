@@ -7,7 +7,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comanda el Fútbol 6.17.2 - Edición América y Europa</title>
+<title>Comanda el Fútbol 6.18 - Edición América y Europa</title>
 <style>
 :root {
   --bg-dark: #0a0e17;
@@ -1962,7 +1962,7 @@ function ctEnd(reps){const pool=[],ai=[];
   // un manager nunca queda con menos de 14: sube juveniles de la cantera
   G.pl.forEach((ci,k)=>{const t=G.teams[ci];if(!isHum(ci))return;while(sqN(t)<MINSQ){const p=POS.map(q=>[q,AIBASE[q]-t.sq.filter(x=>x.p==q).length]).sort((a,b)=>b[1]-a[1])[0][0],y=mkP(p,52,natOf(t),t.sq.concat(t.acad||[]));y.age=R(17,19);y.r=R(44,58);y.ct=3;t.sq.push(y);reps[k].push(_t('Para completar el plantel subió de la cantera ')+y.n+' ('+y.p+', '+y.r+').')}});
   G.teams.forEach(t=>{t.mh=0;t.sq.forEach(p=>{p.mh=0})});
-  return pool.concat(ai.sort((a,b)=>b.r-a.r).slice(0,30))}
+  return pool.concat(ai.sort((a,b)=>b.r-a.r).slice(0,ctTop()))/* v6.18: en multijugador, 15 por manager */}
 // ===== Sudamérica, semillero de Europa =====
 const vct=p=>val(p)*(p.ct==1?.75:p.ct==2?.9:1);
 const SAMC=t=>!!t&&CONT[t.country]=='SAM',EURC=t=>!!t&&CONT[t.country]=='EUR';
@@ -3472,7 +3472,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.17.2',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.18',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -6250,7 +6250,7 @@ function vGroup(tone){const ti=G.me,t=G.teams[ti],V=vS(ti);if(G.w-V.gw<5)return;
 // Capitanía
 function vSetCap(vid,role){const ti=G.me,t=G.teams[ti],V=vS(ti),p=vP(t,vid);if(!p)return;if(role==='sub'){if(vid!==V.cap)V.sub=vid}else{const old=vP(t,V.cap);if(vid===V.cap){VSH=null;vSheet();return render()}if(V.sub===vid)V.sub=V.cap;V.cap=vid;V.cm='m';if(old)vMo(old,-1,_t('Perdió la cinta de capitán'));vLog(V,'©️ '+twF('{0} es el nuevo capitán.',p.n))}
   try{stEv('ves_capitan','manager')}catch(e){}vClima(ti,V);VSH=null;vSheet();try{save()}catch(e){}render()}
-function vVote(){const ti=G.me,t=G.teams[ti],V=vS(ti),c=t.sq.filter(p=>p.age>=22),R=vRoles(t);if(!c.length)return;const w=c.map(p=>({lid:3,ale:3.2,tem:1.5}[vCar(p)]||1)*(R[p.vid]==='fig'?1.6:1)+(p.age-22)*.06);
+function vVote(){const ti=G.me,t=G.teams[ti],V=vS(ti),c=t.sq.filter(p=>p.age>=22||(vCar(p)==='lid'&&p.age>=19)),R=vRoles(t);if(!c.length)return;const w=c.map(p=>({lid:3,ale:3.2,tem:1.5}[vCar(p)]||1)*(R[p.vid]==='fig'?1.6:1)+(p.age-22)*.06);
   const pk=ex=>{let tot=0;c.forEach((p,i)=>{if(p!==ex)tot+=w[i]});let u=Math.random()*tot;for(let i=0;i<c.length;i++){if(c[i]===ex)continue;u-=w[i];if(u<=0)return c[i]}return c.find(p=>p!==ex)};
   const a=pk(null),b=pk(a),old=vP(t,V.cap);V.cap=vId(a);V.sub=b?vId(b):null;V.cm='v';if(old&&old!==a)vMo(old,-1,_t('Perdió la cinta de capitán'));
   if(V.vot!==G.s){V.vot=G.s;V.tmp.push({d:.5,w:G.w+10,why:_t('El plantel eligió a su capitán')})}const ca=vCar(a),kn=vKn(a,ti);
@@ -6301,7 +6301,7 @@ function vSheet(){let el=document.getElementById('vs-sheet');const ti=G&&G.me,V=
   else if(X.k==='mom'){const m=V&&V.mom;if(!m){VSH=null;return vSheet()}const M=VMOM[m.k],A=m.a&&vP(t,m.a);
     h='<div class="vs-hd"><h3>'+_t(M.t)+'</h3></div>'+(A?'<div class="vs-fic"><img src="'+FZ.url(A,t,1)+'" alt="" width="72" height="72"><div><b>'+estE(A.n)+'</b><div class="sm">'+(vKn(A,ti)?VCI[vCar(A)]+' '+vCarN(vCar(A))+' · ':'')+_t('Moral')+' '+VMO[A.mo==null?2:A.mo]+'</div></div></div>':'')
      +'<p>'+vFill(M.v[m.v],t,m,V)+'</p>'+M.o.map((o,i)=>'<button class="vs-opt" onclick="vMomGo('+i+')">'+vFill(o,t,m,V)+'</button>').join('')}
-  else if(X.k==='cap'){const V2=vS(ti),c=t.sq.filter(p=>p.age>=22).sort((a,b)=>(vKn(b,ti)&&vCar(b)==='lid')-(vKn(a,ti)&&vCar(a)==='lid')||b.age-a.age);const sug=c.find(p=>vKn(p,ti)&&vCar(p)==='lid');
+  else if(X.k==='cap'){const V2=vS(ti),c=t.sq.filter(p=>p.age>=22||(vKn(p,ti)&&vCar(p)==='lid')).sort((a,b)=>(vKn(b,ti)&&vCar(b)==='lid')-(vKn(a,ti)&&vCar(a)==='lid')||b.age-a.age);const sug=c.find(p=>vKn(p,ti)&&vCar(p)==='lid');
     h='<div class="vs-hd"><h3>✋ '+_t('Elegir capitán y subcapitán')+'</h3>'+close+'</div><p class="sm">'+(sug?twF('Sofía: «{0} es el que más ordena en el vestuario».',estE(sug.n)):_t('Sofía: «No veo un líder claro en el plantel».'))+'</p>'
      +c.map(p=>'<div class="vs-row">'+(vKn(p,ti)?VCI[vCar(p)]+' ':'¿? ')+'<b>'+estE(p.n)+'</b> · '+p.age+' '+_t('años')+' · '+VMO[p.mo==null?2:p.mo]+(p.vid===V2.cap?' · ©️':p.vid===V2.sub?' · '+_t('subcapitán'):'')+'<br><button onclick="vSetCap(\''+vId(p)+'\',\'cap\')">©️ '+_t('Capitán')+'</button> <button onclick="vSetCap(\''+vId(p)+'\',\'sub\')">'+_t('Subcapitán')+'</button></div>').join('')}
   else if(X.k==='res')h='<div class="vs-hd"><h3>🌡️ '+_t('Vestuario')+'</h3>'+close+'</div><p>'+X.x+'</p><button class="big" onclick="VSH=null;vSheet();render()">'+_t('Listo')+'</button>';
@@ -6920,6 +6920,42 @@ function fxFix(){try{if(!G||!G.teams||!G.pl)return;
 (()=>{const o=newSeason;newSeason=function(){const r=o.apply(this,arguments);try{if(G.ves)Object.keys(G.ves).forEach(k=>{if(G.ves[k])G.ves[k].gw=-99})}catch(e){}return r}})();
 (()=>{const o=render;render=function(){fxFix();return o.apply(this,arguments)}})();
 
+
+// ===== Mercado justo (v6.18) =====
+// Pedido de Fernando: en multijugador, el primero en jugar al empezar la temporada podía llevarse a todos los buenos agentes
+// libres. Se mantiene el fichaje inmediato («vintage») y se agregan, solo en multijugador:
+// A) Orden de «draft» en la pretemporada: elige primero el manager que terminó más abajo (división y posición) y último el
+//    mejor. Después sigue la rotación de siempre.
+// B) Hasta 2 agentes libres por turno y por manager.
+// C) Más agentes libres: pasan al mercado los 15 mejores no renovados por manager (mínimo 30, como antes), y la computadora no
+//    puede ficharlos hasta la jornada 2.
+// Y para todos los modos:
+// D) Los buenos agentes libres (nivel 70 o más) eligen: no firman con un club donde no serían titulares (ya hay tantos o más
+//    jugadores de su nivel en su posición como lugares tiene la formación). El motivo no se explica: «no quiere firmar».
+function mpN(){try{return G.pl.filter(ci=>G.teams[ci]&&G.teams[ci].sq).length}catch(e){return 1}}
+const mpOn=()=>mpN()>=2;
+function ctTop(){return mpOn()?Math.max(30,15*mpN()):30}
+function faNo(p,ti){try{if(!p||p.r<70)return false;if(p.prio&&p.prio.to===ti)return false;const t=G.teams[ti],f=FORM[t.form]||[1,4,4,2],need=f[POS.indexOf(p.p)]||1;
+  return t.sq.filter(x=>x!==p&&x.p===p.p&&!x.yu&&x.r>=p.r).length>=need}catch(e){return false}}
+function faTurn(){const k=G.s+':'+G.jn+':'+G.cur;if(!G.fa4||G.fa4.k!==k)G.fa4={k,n:0};return G.fa4}
+function faCheck(p){if(faNo(p,G.me)){G.msg=cmF('{n} no quiere firmar con tu club.',{n:p.n});render();return false}
+  if(mpOn()&&faTurn().n>=2){G.msg=_t('En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.');render();return false}return true}
+(()=>{const o=buy;buy=function(i){const p=G.mk&&G.mk[i],t=G.teams[G.me];if(p&&!faCheck(p))return;const r=o.apply(this,arguments);try{if(p&&t.sq.includes(p))faTurn().n++}catch(e){}return r}})();
+(()=>{const o=scBuyF;scBuyF=function(k){const t=G.teams[G.me],e=t&&t.sr&&t.sr.l[k],p=e&&e.k=='F'?e.p:null;if(p&&!faCheck(p))return;const r=o.apply(this,arguments);try{if(p&&t.sq.includes(p))faTurn().n++}catch(e){}return r}})();
+// C) la computadora no ficha a los no renovados hasta la jornada 2 en multijugador
+(()=>{const o=aiFill;aiFill=function(){if(!mpOn()||G.jn>=2)return o.apply(this,arguments);const hold=(G.mk||[]).filter(p=>p.xc);G.mk=G.mk.filter(p=>!p.xc);try{return o.apply(this,arguments)}finally{G.mk.push(...hold)}}})();
+// A) draft de pretemporada
+(()=>{const o=newSeason;newSeason=function(){let key=null;try{if(mpOn()){key={};G.ord.forEach(k=>{const t=G.teams[G.pl[k]];if(!t||!t.sq){key[k]=-1;return}const tb=table(t.country,t.div),pos=tb.findIndex(r=>r.i==G.pl[k])+1;key[k]=t.div*100+(pos||99)})}}catch(e){key=null}
+  const r=o.apply(this,arguments);
+  try{if(key&&mpOn()){G.ord=G.ord.slice().sort((a,b)=>(key[b]||0)-(key[a]||0));const names=G.ord.map(k=>G.teams[G.pl[k]]&&G.teams[G.pl[k]].n).filter(Boolean).join(', ');
+      G.pl.forEach(ci=>{try{mk4Msg(ci,'🎯 '+cmF('Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.',{o:names}))}catch(e){}});
+      setTurn(G.ord[0]);render()}}catch(e){}
+  return r}})();
+
+Object.assign(I18N['en'],{"{n} no quiere firmar con tu club.": "{n} doesn't want to sign for your club.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "In multiplayer, each manager can sign up to 2 free agents per turn. You'll be able to continue on your next turn.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Preseason: whoever finished lowest last season picks first. Order: {o}. Each manager can sign up to 2 free agents per turn."});
+Object.assign(I18N['pt-BR'],{"{n} no quiere firmar con tu club.": "{n} não quer assinar com o seu clube.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "No multijogador, cada técnico pode contratar até 2 agentes livres por turno. No seu próximo turno você poderá continuar.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Pré-temporada: escolhe primeiro quem terminou mais abaixo na temporada passada. Ordem: {o}. Cada técnico pode contratar até 2 agentes livres por turno."});
+Object.assign(I18N['es'],{"{n} no quiere firmar con tu club.": "{n} no quiere firmar con tu club.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno podrás seguir.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno."});
+Object.assign(I18N['es-ES'],{"{n} no quiere firmar con tu club.": "{n} no quiere fichar por tu club.", "En el multijugador, cada manager puede fichar hasta 2 agentes libres por turno. En tu próximo turno vas a poder seguir.": "En el multijugador, cada mánager puede fichar hasta 2 agentes libres por turno. En tu próximo turno podrás seguir.", "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada manager puede fichar hasta 2 agentes libres por turno.": "Pretemporada: elige primero quien terminó más abajo la temporada pasada. Orden: {o}. Cada mánager puede fichar hasta 2 agentes libres por turno."});
 
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
