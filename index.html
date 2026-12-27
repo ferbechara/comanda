@@ -1831,7 +1831,7 @@ function comInvite(P,reps){if(P.com||(P.reel||0)<1||apMean(P)<55)return;
   P.com={inf:20,rel:{},hist:[],since:G.s,ses:null};
   reps[P.k].push('🌎 '+_t('Recibiste una invitación para integrar la Comisión Directiva de la ')+comName(P)+'.');
   alPush(P.k,'🌎',_t('Invitación a la Comisión Directiva'),_t('Tu gestión llamó la atención: te invitan a integrar la Comisión Directiva de la ')+comName(P)+_t('. Vas a votar los temas que se deciden para todo el continente sin dejar tu despacho. Mirá la nueva pestaña 🌎 Comisión.'))}
-function comUI(){const P=G.pres,C=P.com;if(!C)return '';const cn=comCont(P),nx=COMW.find(w=>w>G.w);
+function presComUI(){const P=G.pres,C=P.com;if(!C)return '';const cn=comCont(P),nx=COMW.find(w=>w>G.w);
   let h=win('🌎 '+_t('Comisión Directiva de la ')+comName(P),'<div class="fin-kpi" style="display:inline-block;margin-right:12px"><span class="sm">'+_t('Influencia')+'</span><b>'+C.inf+'/100</b></div>'
     +'<p class="sm">'+(C.susp?_t('Estás suspendido esta temporada por falta de influencia.'):nx?_t('Próxima sesión: después de la fecha ')+nx+_t(' de la liga.'):_t('No hay más sesiones esta temporada.'))+'</p>'
     +((C.owe||[]).length?'<p class="sm">🤝 '+_t('Favores que debés: ')+C.owe.map(f=>comCN(f.c)).join(', ')+_t('. En la próxima sesión te van a pedir tu voto; si no cumplís, la relación cae mucho.')+'</p>':'')+'<p class="sm">'+_t('La influencia se gana con buena aprobación en tus clubes, títulos de tu selección y de tus clubes, y votando del lado ganador. Se gasta para convencer a otros países. Cada 10 puntos suman +1 de aprobación en tus clubes de Primera al empezar la temporada.')+'</p>');
@@ -3278,7 +3278,7 @@ function presRender(A){save();const P=G.pres,done=seasonOver(),cl=pclubs(),cat=p
     h=win(_t('🌐 Candidatura a sede del Mundial'),_t('<p class="sm">Próximo Campeonato Mundial: temporada <b>')+S.tg+_t('</b>. Si lo conseguís, tu selección juega de local (+3 de nivel), los clubes con estadios mundialistas cobran 2.5 M cada uno, la Asociación recibe taquilla y TV (20 M + 5 M por estadio mundialista) y los clubes te aprueban más. Después no podés volver a postularte durante 4 ciclos mundialistas (16 temporadas).</p>')+st
       +_t('<p><b>Requisitos obligatorios</b></p><table><tr><td>Estadios mundialistas (nivel Mundialista)</td><td><b>')+W.n3+_t('</b> / mínimo 4</td><td>')+ck(W.n3>=4)+_t('</td></tr><tr><td>Clubes con economía Saludable o Excelente</td><td><b>')+W.healthPct+_t('%</b> / mínimo 40%</td><td>')+ck(W.healthPct>=40)+_t('</td></tr><tr><td>Caja de la Asociación (garantía; la candidatura cuesta 5 M)</td><td><b>')+f1(P.fund)+_t(' M</b> / mínimo 8 M</td><td>')+ck(P.fund>=8)+'</td></tr></table>'
       +_t('<p><b>Puntaje de la candidatura: ')+W.total+_t(' / 100</b> (chances estimadas: ')+chance+_t('%)</p><table><tr><td>Estadios mundialistas (4 = 12 pts, +6 por cada uno extra, máx. 30)</td><td>')+W.stad+_t('</td></tr><tr><td>Salud económica de la liga (hasta 25)</td><td>')+W.health+_t('</td></tr><tr><td>Prestigio de la selección (puesto ')+W.rank+_t(' del mundo')+(W.tit?_t(', títulos y finales recientes'):'')+_t('; hasta 25)</td><td>')+W.prest+_t('</td></tr><tr><td>Aprobación de los clubes (hasta 20)</td><td>')+W.appr+_t('</td></tr><tr><td>Predio de la selección (2 por nivel)</td><td>')+W.infra+_t('</td></tr></table><p class="sm">Compiten otros tres países; para ganar necesitás superar al mejor de ellos (entre 40 y 80 puntos). Cada estadio mundialista extra, un predio mejor y clubes sanos suben tus chances. Podés construir estadios desde Clubes (subsidios y plan de estadios).</p><button class="big" onclick="pbid()" ')+(S.can?'':'disabled')+_t('>Postular a la Asociación (5 M)</button>'))}
-  if(PT=='com'){h=P.com?comUI():''}
+  if(PT=='com'){h=P.com?presComUI():''}
   if(PT=='nom'){if(VN==null||!G.teams[VN]||G.teams[VN].country!==P.country)VN=G.teams.findIndex(t=>t.country===P.country&&t.div===1);h=namesUI()}
   if(PT=='obj'){
     const c=G.nt&&G.nt.cur;
@@ -3472,7 +3472,7 @@ clk();setInterval(clk,30000);
 // No se envía ningún dato personal: el navegador (pid), la sesión (sid) y la partida (gid) se identifican con códigos al azar.
 // Los mensajes se guardan en una cola local y salen en lotes. Si no llegan, se reintentan (también la próxima vez que se abra el juego).
 // La planilla descarta los repetidos con sid + q (número de mensaje dentro de la sesión).
-const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.18.1',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
+const ST_URL='https://script.google.com/macros/s/AKfycbzTLj4YJz2CdNwqheL02p08txZKAWH5DyAnGBBASqsl8V6j_W2Gv2_JDc6st-qu6e3W0A/exec',ST_KEY='cef-2026',ST_VER='6.18.2',ST_QK='cef_q',ST_QMAX=300,ST_LOTE=40;
 const stId=()=>'x'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const ST_PID=(()=>{try{let v=localStorage.getItem('cef_pid');if(!v){v=stId();localStorage.setItem('cef_pid',v)}return v}catch(e){return stId()}})(),ST_SID=stId();
 let stSeq=0,stBusy=0,stFail=0,stNoAck=0,stT=0,stMem=[];
@@ -6965,16 +6965,18 @@ Object.assign(I18N['es-ES'],{"{n} no quiere firmar con tu club.": "{n} no quiere
 // 3) Al irse un manager, la cartera y la cuenta de precontratos (guardadas por número de manager) se reacomodan, como ya se
 //    hacía con los objetivos y el resto.
 function cmNeed(){return Math.max(3,((G&&G.pl)||[]).length+2)}
-function cmTop(){try{CPS.forEach(p=>{while(G.cm.filter(x=>x.p===p).length<cmNeed())G.cm.push(mkCoach(p))});G.cm.sort((a,b)=>CPS.indexOf(a.p)-CPS.indexOf(b.p)||b.q-a.q)}catch(e){}}
-(()=>{const o=startGame;startGame=function(){const r=o.apply(this,arguments);try{if(G&&G.cm)cmTop()}catch(e){}return r}})();
-(()=>{const o=mkCoachMk;mkCoachMk=function(){const r=o.apply(this,arguments);cmTop();return r}})();
+function cmFill(){try{CPS.forEach(p=>{while(G.cm.filter(x=>x.p===p).length<cmNeed())G.cm.push(mkCoach(p))});G.cm.sort((a,b)=>CPS.indexOf(a.p)-CPS.indexOf(b.p)||b.q-a.q)}catch(e){}}
+(()=>{const o=startGame;startGame=function(){const r=o.apply(this,arguments);try{if(G&&G.cm)cmFill()}catch(e){}return r}})();
+(()=>{const o=mkCoachMk;mkCoachMk=function(){const r=o.apply(this,arguments);cmFill();return r}})();
 (()=>{const o=joinGame;joinGame=function(){const n0=(G.pl||[]).length;const r=o.apply(this,arguments);
-  try{if(G.pl.length>n0){const k=G.pl.length-1;cmTop();if(typeof OBJ_ON!=='undefined'&&OBJ_ON)objOffer(k);save();render()}}catch(e){}return r}})();
+  try{if(G.pl.length>n0){const k=G.pl.length-1;cmFill();if(typeof OBJ_ON!=='undefined'&&OBJ_ON)objOffer(k);save();render()}}catch(e){}return r}})();
 (()=>{const o=leaveGame;leaveGame=function(){const k=G.cur,n0=(G.pl||[]).length;const r=o.apply(this,arguments);
   try{if(G.pl.length<n0){const sh=o2=>{if(!o2)return o2;const q={};Object.keys(o2).forEach(x=>{x=+x;if(x!==k)q[x>k?x-1:x]=o2[x]});return q};
     G.cart=sh(G.cart);G.pc4=sh(G.pc4);/* G.obj ya lo reacomoda el módulo de objetivos */save();render()}}catch(e){}return r}})();
 
 
+// ---- v6.18.2: el panel Comercial del Presidente se llamaba igual que el del club (comUI) y quedaba tapado; ahora es presComUI.
+//      La función que completa la lista de empleados (6.18.1) se llamaba igual que la de la subasta de TV (cmTop); ahora es cmFill.
 // ===== Estadísticas (v6.7): ganchos en módulos que se definen más arriba (Sub-20, videos, plano, mensajes, archivo) =====
 // Por dónde se navega: barra (nav-main / nav-sub), inicio (botones «Ir a» y «Volver»), plano (plano 3D), msj (mensajes), not (noticias)
 document.addEventListener('click',e=>{try{const t=e.target&&e.target.closest?e.target:null;if(!t)return;
